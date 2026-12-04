@@ -334,6 +334,52 @@ details.card[open]>summary{margin-bottom:12px}
  .brand-name span{display:none}
 }
 @media (max-width:420px){.qa{padding:16px}.qa-bar input{font-size:16px;padding:8px}.qa-bar .icon-btn{width:38px;height:38px}}
+/* confirm before saving */
+.qa-confirm input{font-family:var(--display);font-size:24px;font-weight:700;color:var(--ink);background:var(--card)}
+.qa-confirm-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+/* study sheets */
+.sheets-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.sheets-opts{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;margin-top:16px}
+.sh-check{display:flex;align-items:center;gap:8px;padding:12px 4px;color:var(--text);font-size:14px;cursor:pointer}
+.sh-check input{width:18px;height:18px;accent-color:var(--sun)}
+.sh-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 12px}
+.sh-side{display:flex;background:var(--soft);padding:4px;border-radius:999px}
+.sh-side button{border:0;background:transparent;padding:7px 16px;font-size:13.5px;color:var(--muted)}
+.sh-side button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:var(--shadow)}
+.sh-nav{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--muted)}
+.sh-paper{background:var(--soft);border-radius:var(--r-md);padding:clamp(10px,3vw,26px);overflow:hidden}
+.sheet{background:#fff;color:#1b1f2e;max-width:720px;margin:auto;padding:30px 34px;border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 12px 30px -16px rgba(0,0,0,.35);font-family:var(--body)}
+.sheet header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:2px solid #1b1f2e;padding-bottom:8px;margin-bottom:6px}
+.sheet header b{font-family:var(--display);font-size:17px}
+.sheet header span{font-size:11.5px;color:#5b6072}
+.sheet ol{list-style:none;margin:0;padding:0}
+.sheet li{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:baseline;padding:8px 0;border-bottom:1px solid #e3e5ec;font-size:14px;line-height:1.4}
+.sheet.back li{grid-template-columns:28px minmax(0,1fr)}
+.sheet .n{color:#9a6a12;font-weight:600;font-size:12px}
+.sheet .en{font-weight:600}
+.sheet .ar{text-align:right;font-size:14.5px}
+.sheet .bk b{display:block;font-size:13.5px}
+.sheet .ex{display:block;font-style:italic;color:#3b4052;font-size:13.5px}
+.sheet .blank{display:inline-block;width:60%;border-bottom:1px dashed #a4a8b6;height:1em}
+.sheet .blank.wide{width:90%;margin-top:6px}
+.sheet.dense li{padding:5px 0;font-size:13px}
+.sheet footer{margin-top:10px;font-size:11px;color:#8a8fa0;text-align:center}
+#printArea{display:none}
+@media (max-width:860px){.sheets-opts{grid-template-columns:1fr 1fr}.sh-check{grid-column:1/-1;padding:0}.sheet{padding:18px 16px}.sheet li{grid-template-columns:22px minmax(0,1fr);gap:4px 8px}.sheet li .ar{grid-column:2;text-align:right}}
+@page{size:A4;margin:12mm}
+@media print{
+ body{background:#fff}
+ body>*:not(#printArea){display:none!important}
+ #printArea{display:block}
+ #printArea .sheet{box-shadow:none;border-radius:0;max-width:none;padding:0;break-after:page;page-break-after:always}
+ #printArea .sheet:last-child{break-after:auto;page-break-after:auto}
+ #printArea .sheet li{break-inside:avoid;grid-template-columns:24px minmax(0,1fr) minmax(0,1fr);gap:10px;padding:6px 0;font-size:12.5px}
+ #printArea .sheet.back li{grid-template-columns:24px minmax(0,1fr)}
+ #printArea .sheet li .ar{grid-column:auto;font-size:13px}
+ #printArea .sheet.dense li{padding:4px 0;font-size:12px}
+ #printArea .sheet .ex,#printArea .sheet .bk b{font-size:12px}
+ #printArea .sheet header{margin-bottom:4px}
+}
 </style>
 </head>
 <body>
@@ -351,6 +397,7 @@ details.card[open]>summary{margin-bottom:12px}
 <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/></symbol>
 <symbol id="i-words" viewBox="0 0 24 24"><path d="M3.5 18l4.2-11h.6l4.2 11M5 14.5h6"/><path d="M14.5 11.2c.6-.9 1.5-1.3 2.6-1.3 1.6 0 2.6.9 2.6 2.6V18M19.7 14.2c-3.4 0-5.3.6-5.3 2.1 0 1 .8 1.7 2 1.7 1.8 0 3.3-1.3 3.3-3.3"/></symbol>
 <symbol id="i-review" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 4.5v4h-4"/><path d="M12 8.5V12l2.5 1.8"/></symbol>
+<symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="7" rx="1.5"/><path d="M7 14h10v6H7z"/></symbol>
 <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
 <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
 </defs></svg>
@@ -742,7 +789,7 @@ function uiLookup(t){
  const nums=[],k=n.replace(/[0-9٠-٩]+/g,m=>{nums.push(m);return '{n}'});
  const e=UI_DICT[k];if(!e)return null;let i=0;return e.replace(/\{n\}/g,()=>nums[i++]||'');
 }
-const UI_SKIP='.tabs,.qa,.door,.next-up,.hello,.lesson-tile,.lib-filter,.timeline,script,style,textarea,input,select,option,.rv-hidden,.ar-pop,.bd-tr,.chunk-card,.lb,.spk,.conf-example,.example,.translation';
+const UI_SKIP='.tabs,.qa,.sheets,#printArea,.door,.next-up,.hello,.lesson-tile,.lib-filter,.timeline,script,style,textarea,input,select,option,.rv-hidden,.ar-pop,.bd-tr,.chunk-card,.lb,.spk,.conf-example,.example,.translation';
 const UI_INLINE='button,.tag,.num,b,strong,span,i,em,small,label,a,summary,.section-kicker,.eyebrow,.home-kicker,.navtitle,.level-pill';
 function localizeUI(root){
  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>(AR_RE.test(n.nodeValue)||/[٠-٩]/.test(n.nodeValue))&&n.parentElement&&!n.parentElement.closest(UI_SKIP)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
@@ -1233,6 +1280,13 @@ function showBoard(){
   <input type="file" id="qaCam" accept="image/*" capture="environment" hidden onchange="qaPhoto(this)">
   <div class="qa-status" id="qaStatus" role="status" aria-live="polite"></div><div id="qaShotWrap"></div><div class="qa-chips" id="qaChips"></div><div class="qa-result" id="qaResult"></div>
  </section>
+ <section class="card sheets" id="sheets"><div class="sheets-head"><div><h2>Study sheets</h2><p class="muted small" style="margin:0">Print your list on paper: the front has the words and their meanings, the back has an example for each one.</p></div><button class="primary" onclick="shPrint()">${ico('print')}Print all sheets</button></div>
+ <div class="sheets-opts">
+  <label>What to include<select onchange="shKind=this.value;shIdx=0;shRender()"><option value="all"${shKind==='all'?' selected':''}>Everything</option><option value="word"${shKind==='word'?' selected':''}>Single words</option><option value="chunk"${shKind==='chunk'?' selected':''}>Chunks, phrases &amp; patterns</option></select></label>
+  <label>Items per sheet<select onchange="shPer=Number(this.value);shIdx=0;shRender()">${[10,15,20].map(n=>`<option${shPer===n?' selected':''}>${n}</option>`).join('')}</select></label>
+  <label class="sh-check"><input type="checkbox"${shTodo?' checked':''} onchange="shTodo=this.checked;shIdx=0;shRender()">Skip mastered items</label>
+ </div>
+ <div id="shView"></div></section>
  <div id="bdResume"></div>
  <div class="bd-stats">${bdStatsHTML()}</div>
  <div class="bd-progress"><span style="width:${pct}%"></span></div>
@@ -1251,7 +1305,7 @@ function showBoard(){
  <div class="bd-row"><label>Branch<input type="text" id="rcBranch" value="${esc(repoCfgOrDefault().branch)}"></label><label>File path<input type="text" id="rcPath" value="${esc(repoCfgOrDefault().path)}"></label></div>
  <label style="margin-top:10px">GitHub token (Contents: read &amp; write, this repo only)<input type="password" id="rcToken" value="${esc(repoCfgOrDefault().token||'')}" autocomplete="off"></label>
  <div class="vs-actions"><button type="button" class="primary" onclick="saveRepoCfg()">Connect</button><button type="button" onclick="pullRepo('force')">Load from repo</button><button type="button" onclick="pushRepo()">Save now</button><button type="button" onclick="clearRepoCfg()">Disconnect</button></div><p class="sync-status small" data-state="off"></p></details>`;
- bdRenderResume();bdRenderTabs();bdRenderItems();setSync(repoCfg()?'saved':'off');
+ bdRenderResume();bdRenderTabs();bdRenderItems();shRender();setSync(repoCfg()?'saved':'off');
  setTimeout(bdFillMissing,600);
 }
 
@@ -1303,7 +1357,7 @@ function qaListen(){
  r.onerror=e=>{fin='';qaSay(e.error==='not-allowed'||e.error==='service-not-allowed'?'Microphone access is blocked. Allow it in your browser settings, then tap the mic again.':e.error==='no-speech'?'Nothing heard. Tap the mic and say the word again.':'Voice input stopped. Tap the mic to try again.')};
  r.onend=()=>{qaRec=null;b.classList.remove('live');b.removeAttribute('aria-pressed');
   const i=document.getElementById('qaInput');let v=(fin||'').trim().replace(/[.!?]+$/,'');
-  if(v){if(!/\s/.test(v))v=v.toLowerCase();if(i)i.value=v;qaAdd()}};
+  if(i)i.value='';if(v){if(!/\s/.test(v))v=v.toLowerCase();qaConfirm(v,'I heard:')}};
  try{r.start()}catch(e){qaRec=null;b.classList.remove('live');qaSay('Could not start the microphone. Try again.')}
 }
 let qaTess=null;
@@ -1330,10 +1384,51 @@ async function qaPhoto(inp){
   const {data}=await Tesseract.recognize(f,'eng',{logger:m=>{if(m.status==='recognizing text')qaSay('Reading the text… '+Math.round(m.progress*100)+'%')}});
   const words=qaWords(data.text||'');
   if(!words.length){qaSay('No English words found. Try a closer, sharper photo in good light.');return}
-  if(words.length===1){qaSay('');qaAdd(words[0]);return}
+  if(words.length===1){qaSay('');qaConfirm(words[0],'Found in your photo:');return}
   qaSay('Found '+words.length+' words. Tap the ones you want to add:');
   document.getElementById('qaChips').innerHTML=words.map(w=>`<button type="button" onclick="this.classList.add('added');this.disabled=true;qaAdd(${esc(JSON.stringify(w))})">${esc(w)}</button>`).join('');
  }catch(e){qaSay('Could not read the photo. Check your connection and try again.')}
+}
+
+/* confirm a word heard by the mic or read from a photo before saving */
+function qaConfirm(v,label){
+ const el=document.getElementById('qaResult');if(!el)return;
+ qaSay('');
+ el.innerHTML=`<p class="small" style="margin:0 0 6px;color:var(--muted)">${esc(label)} Check it, fix it if needed, then save.</p>
+ <form class="qa-confirm" onsubmit="event.preventDefault();qaAdd(document.getElementById('qaEdit').value)">
+  <input id="qaEdit" type="text" value="${esc(v)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Word to save">
+  <div class="qa-confirm-btns"><button type="submit" class="sun">${ico('check')}Save</button><button type="button" onclick="const e=document.getElementById('qaEdit');e.focus();e.select()">Edit</button><button type="button" class="ghost" onclick="qaListen()">${ico('mic')}Say again</button><button type="button" class="ghost" onclick="document.getElementById('qaResult').innerHTML=''">Cancel</button></div>
+ </form>`;
+}
+
+/* ===== printable study sheets ===== */
+let shKind='all',shPer=20,shTodo=false,shIdx=0,shSide='front';
+function shItems(){return bdData.filter(x=>(shKind==='all'||(shKind==='word'?x.type==='word':x.type!=='word'))&&(!shTodo||x.reads<BD_GOAL))}
+function shPages(){const L=shItems(),out=[];for(let k=0;k<L.length;k+=shPer)out.push({start:k,items:L.slice(k,k+shPer)});return out}
+function shSheetHTML(pg,side,no,total){
+ const front=side==='front',dense=pg.items.length>15,nEx=shPer<=10?2:1;
+ const rows=pg.items.map((x,k)=>{
+  const n=pg.start+k+1;
+  if(front)return `<li><span class="n">${n}</span><span class="en">${esc(x.en)}</span><span class="ar" dir="rtl" lang="ar">${esc(x.msa||x.ar||'')||'<i class="blank"></i>'}</span></li>`;
+  const ex=bdExamples(x).slice(0,nEx);
+  return `<li><span class="n">${n}</span><span class="bk"><b>${esc(x.en)}</b>${ex.length?ex.map(e=>`<span class="ex">${esc(e)}</span>`).join(''):'<i class="blank wide"></i>'}</span></li>`;
+ }).join('');
+ return `<article class="sheet ${front?'front':'back'}${dense?' dense':''}"><header><b>Shams English</b><span>${front?'Words &amp; meanings':'Examples'} · Sheet ${no} of ${total} · ${front?'Front':'Back'}</span></header><ol>${rows}</ol><footer>Read each one out loud 5 times.</footer></article>`;
+}
+function shRender(){
+ const v=document.getElementById('shView');if(!v)return;
+ const P=shPages();
+ if(!P.length){v.innerHTML='<p class="muted" style="margin-top:14px">Nothing to print with these options. Add words above or change what to include.</p>';return}
+ if(shIdx>=P.length)shIdx=P.length-1;
+ v.innerHTML=`<div class="sh-bar"><div class="sh-side" role="group" aria-label="Side"><button class="${shSide==='front'?'on':''}" onclick="shSide='front';shRender()">Front</button><button class="${shSide==='back'?'on':''}" onclick="shSide='back';shRender()">Back</button></div>
+ <div class="sh-nav"><button class="icon-btn" onclick="shIdx--;shRender()" ${shIdx===0?'disabled':''} aria-label="Previous sheet">${ico('back')}</button><span>Sheet ${shIdx+1} of ${P.length} · ${shItems().length} items</span><button class="icon-btn" onclick="shIdx++;shRender()" ${shIdx>=P.length-1?'disabled':''} aria-label="Next sheet"><svg class="ico" style="transform:scaleX(-1)" aria-hidden="true"><use href="#i-back"/></svg></button></div></div>
+ <div class="sh-paper">${shSheetHTML(P[shIdx],shSide,shIdx+1,P.length)}</div>`;
+}
+function shPrint(){
+ const P=shPages();if(!P.length){voiceToast('Nothing to print with these options.','shempty'+Date.now());return}
+ let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a)}
+ a.innerHTML=P.map((pg,k)=>shSheetHTML(pg,'front',k+1,P.length)+shSheetHTML(pg,'back',k+1,P.length)).join('');
+ setTimeout(()=>window.print(),60);
 }
 
 renderNav();home();repoBoot();
