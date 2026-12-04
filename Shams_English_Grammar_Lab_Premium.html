@@ -369,6 +369,21 @@ button.ghost:hover{background:var(--glass);box-shadow:none}
 .qa-chips button.added{box-shadow:none}
 .brand,.brand:hover{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;transform:none}
 /* sheet maker */
+.maker{padding:0;scroll-margin-top:80px}
+.mk-toggle{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;align-items:center;gap:14px;padding:18px 22px;border-radius:var(--r-lg)}
+.mk-toggle:focus-visible{outline:2.5px solid var(--sun);outline-offset:-2px}
+.mk-ic{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;background:linear-gradient(180deg,#FFCE72,#F2A93B);color:#2A1A00;box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 8px 20px -8px rgba(242,169,59,.75)}
+.mk-tt{flex:1;min-width:0}
+.mk-tt b{display:block;font-family:var(--display);font-size:19px;font-weight:650;color:var(--ink)}
+.mk-tt small{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk-arrow{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--glass);border:1px solid var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-hi),0 8px 18px -10px rgba(27,35,80,.35);color:var(--ink);transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .2s}
+.mk-toggle:hover .mk-arrow{box-shadow:0 10px 24px -8px rgba(242,169,59,.7)}
+.maker.open .mk-arrow{transform:rotate(180deg)}
+.mk-body{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .38s cubic-bezier(.2,.7,.2,1),visibility 0s .38s}
+.maker.open .mk-body{grid-template-rows:1fr;visibility:visible;transition-delay:0s}
+.mk-inner{overflow:hidden;min-height:0;padding:0 22px;transition:padding .38s}
+.maker.open .mk-inner{padding:0 22px 22px}
+.mk-inner>*:first-child{border-top:1px solid var(--line);padding-top:14px}
 .maker .sheets-head p{max-width:62ch}
 .mk-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .mk-tools input{flex:1;min-width:180px}
@@ -1336,11 +1351,12 @@ function showBoard(){
   <input type="file" id="qaCam" accept="image/*" capture="environment" hidden onchange="qaPhoto(this)">
   <div class="qa-status" id="qaStatus" role="status" aria-live="polite"></div><div id="qaShotWrap"></div><div class="qa-chips" id="qaChips"></div><div class="qa-result" id="qaResult"></div>
  </section>
- <section class="card maker" id="sheets"><div class="sheets-head"><div><h2>Make a study sheet</h2><p class="muted small" style="margin:0">Tap words in the order you want them. The front shows each word with a chunk that uses it; the back shows examples, simplest first. Print double-sided and cut along the dashed lines to get flashcards.</p></div></div>
+ <section class="card maker${mkOpen?' open':''}" id="sheets"><button type="button" class="mk-toggle" aria-expanded="${mkOpen}" aria-controls="mkBody" onclick="mkToggleOpen()"><span class="mk-ic">${ico('print')}</span><span class="mk-tt"><b>Make a study sheet</b><small>${mkSel.length?mkSel.length+' words picked':'Printable flashcards: word and chunk on the front, examples on the back'}</small></span><span class="mk-arrow">${ico('chev')}</span></button>
+ <div class="mk-body" id="mkBody"><div class="mk-inner"><p class="muted small" style="margin:14px 0 0">Tap words in the order you want them. The front shows each word with a chunk that uses it; the back shows examples, simplest first. Print double-sided and cut along the dashed lines to get flashcards.</p>
  <div class="mk-tools"><input type="search" placeholder="Find a word" value="${esc(mkQ)}" oninput="mkQ=this.value;mkList()"><button type="button" onclick="mkAuto()">${ico('plus')}Pick words to practise</button><button type="button" class="ghost" onclick="mkClear()">Clear</button></div>
  <div class="mk-pick" id="mkList"></div>
  <div class="mk-foot"><span id="mkCount"></span><div class="sh-side" role="group" aria-label="Cards per sheet"><button class="${mkPer===10?'on':''}" onclick="mkPer=10;mkIdx=0;showBoardSheetsOnly()">10 big cards</button><button class="${mkPer===20?'on':''}" onclick="mkPer=20;mkIdx=0;showBoardSheetsOnly()">20 cards</button></div><button class="primary" onclick="mkPrint()">${ico('print')}Print / save PDF</button></div>
- <div id="shView"></div></section>
+ <div id="shView"></div></div></div></section>
  <div id="bdResume"></div>
  <div class="bd-stats">${bdStatsHTML()}</div>
  <div class="bd-progress"><span style="width:${pct}%"></span></div>
@@ -1458,6 +1474,8 @@ function qaConfirm(v,label){
 /* ===== Study sheet maker: pick words in order, print front (word + chunk) and back (examples) ===== */
 let mkSel=(()=>{try{const v=JSON.parse(localStorage.getItem('shamsSheetSel')||'[]');return Array.isArray(v)?v:[]}catch(e){return []}})();
 let mkQ='',mkPer=20,mkIdx=0,mkSide='front';
+let mkOpen=(()=>{try{return localStorage.getItem('shamsSheetOpen')==='1'}catch(e){return false}})();
+function mkToggleOpen(){mkOpen=!mkOpen;try{localStorage.setItem('shamsSheetOpen',mkOpen?'1':'0')}catch(e){}const s=document.getElementById('sheets');if(!s)return;s.classList.toggle('open',mkOpen);s.querySelector('.mk-toggle').setAttribute('aria-expanded',mkOpen);if(mkOpen){shRender();setTimeout(()=>s.scrollIntoView({behavior:'smooth',block:'start'}),120)}}
 const mkSave=()=>{try{localStorage.setItem('shamsSheetSel',JSON.stringify(mkSel))}catch(e){}};
 const mkItems=()=>{mkSel=mkSel.filter(id=>bdById(id));return mkSel.map(bdById)};
 function mkToggle(id){const k=mkSel.indexOf(id);if(k>=0)mkSel.splice(k,1);else mkSel.push(id);mkSave();mkIdx=Math.min(mkIdx,Math.max(0,Math.ceil(mkSel.length/mkPer)-1));shRender()}
@@ -1495,6 +1513,7 @@ function mkSheet(items,start,front,no,total){
 function mkPages(){const L=mkItems(),P=[];for(let k=0;k<L.length;k+=mkPer)P.push({start:k,items:L.slice(k,k+mkPer)});return P}
 function shRender(){
  mkList();
+ const tt=document.querySelector('.mk-tt small');if(tt)tt.textContent=mkSel.length?mkSel.length+' words picked':'Printable flashcards: word and chunk on the front, examples on the back';
  const c=document.getElementById('mkCount');if(c)c.textContent=mkSel.length?`${mkSel.length} selected · ${Math.ceil(mkSel.length/mkPer)} sheet${Math.ceil(mkSel.length/mkPer)>1?'s':''}`:'Nothing selected yet';
  const v=document.getElementById('shView');if(!v)return;
  const P=mkPages();
@@ -1505,7 +1524,7 @@ function shRender(){
  <div class="sh-paper"><div class="sh-scale">${mkSheet(P[mkIdx].items,P[mkIdx].start,mkSide==='front',mkIdx+1,P.length)}</div></div>`;
  mkFit();
 }
-function mkFit(){const w=document.querySelector('.sh-paper'),s=document.querySelector('.sh-scale');if(!w||!s)return;const k=Math.min(1,(w.clientWidth-2)/794);s.style.transform=`scale(${k})`;s.style.height=(1123*k)+'px';s.style.width=(794*k)+'px'}
+function mkFit(){if(!mkOpen)return;const w=document.querySelector('.sh-paper'),s=document.querySelector('.sh-scale');if(!w||!s)return;const k=Math.min(1,(w.clientWidth-2)/794);s.style.transform=`scale(${k})`;s.style.height=(1123*k)+'px';s.style.width=(794*k)+'px'}
 addEventListener('resize',()=>{if(current===-5)mkFit()});
 function mkPrint(){
  const P=mkPages();if(!P.length){voiceToast('Pick some words first.','mkempty'+Date.now());return}
