@@ -306,9 +306,11 @@ function soundRow(w,ipa){
 const opened=new Set();
 function egBlock(w,info){
   const item=find(w),text=item?.ar||info.ar||egOf(w);
-  const box=el('details',{className:'eg',open:opened.has(w)},el('summary',{textContent:'بالمصري'}));
+  const box=el('details',{className:'eg',open:opened.has(w)},el('summary',{textContent:'المعنى بالعربي'}));
   box.ontoggle=()=>box.open?opened.add(w):opened.delete(w);
-  if(text)box.append(el('p',{textContent:text}));
+  const msa=item?.msa||info.msa;
+  if(msa)box.append(el('p',{textContent:msa}),el('p',{className:'note',textContent:'ترجمة آلية، والمعنى ممكن يختلف حسب الجملة.'}));
+  if(text)box.append(el('p',{className:'note',textContent:'بالمصري:'}),el('p',{textContent:text}));
   else{
     box.append(el('p',{className:'note',textContent:'لسه مفيش معنى مصري للكلمة دي. اكتبه بطريقتك:'}));
     const input=el('input',{placeholder:'معناها بالمصري',maxLength:200});input.setAttribute('aria-label','المعنى بالمصري');
@@ -316,7 +318,7 @@ function egBlock(w,info){
       e.preventDefault();const v=input.value.trim();if(!v)return;
       if(!find(w))addWord(w,info);
       find(w).ar=v;info.ar=v;persist();toast('اتحفظ المعنى في كلماتي');
-      box.replaceChildren(box.firstChild,el('p',{textContent:v}));
+      e.target.previousSibling.textContent='بالمصري:';e.target.replaceWith(el('p',{textContent:v}));
     }},input,el('button',{className:'btn',textContent:'احفظ'})));
   }
   return box;
@@ -354,12 +356,12 @@ function refresh(){
   $('count').textContent=words.length;
   $('wordState').textContent=words.length?`${words.length} محفوظة، منها ${fresh} لسه بتتذاكر. والمراجعة كمان هنا`:'لسه مفيش كلمات محفوظة';
   document.querySelectorAll('.w').forEach(s=>{const i=find(s.textContent),k=!!i&&i.reads>=5;s.classList.toggle('saved',!!i&&!k);s.classList.toggle('known',k)});
-  $('recent').replaceChildren(...(words.length?words.slice(0,12).map(w=>el('li',{},el('span',{textContent:w.ar||w.msa||'—'}),el('b',{className:'en',textContent:w.en}))):[el('p',{textContent:'اضغط على أي كلمة في الصفحة واحفظها، وهتظهر هنا.'})]));
+  $('recent').replaceChildren(...(words.length?words.slice(0,12).map(w=>el('li',{},el('b',{className:'en',textContent:w.en}))):[el('p',{textContent:'اضغط على أي كلمة في الصفحة واحفظها، وهتظهر هنا.'})]));
 }
 
 /* Word card */
 let openSpan=null, ticket=0;
-function closeCard(){$('card').hidden=true;openSpan?.classList.remove('open');openSpan=null;ticket++}
+function closeCard(){opened.clear();$('card').hidden=true;openSpan?.classList.remove('open');openSpan=null;ticket++}
 function place(span){
   const c=$('card');c.style.top=c.style.left='';
   if(!matchMedia('(min-width:44rem)').matches){span.scrollIntoView({block:'nearest'});return}
@@ -378,11 +380,9 @@ async function openCard(span){
     const kids=[head,soundRow(word,info.ph)];
     if(loading)kids.push(el('p',{className:'note',textContent:'بجيب المعنى…'}));
     else{
-      if(info.msa)kids.push(el('p',{className:'ar',textContent:info.msa}));
       if(info.def)kids.push(el('p',{className:'def'},el('i',{textContent:info.pos?info.pos+': ':''}),info.def));
       if(info.ex)kids.push(el('p',{className:'def',textContent:'“'+info.ex+'”'}));
-      if(!info.msa&&!info.def)kids.push(el('p',{className:'note',textContent:'مقدرتش أجيب المعنى. اتأكد من النت وجرّب تاني، أو احفظ الكلمة دلوقتي.'}));
-      else kids.push(el('p',{className:'note',textContent:'ترجمة آلية، والمعنى ممكن يختلف حسب الجملة.'}));
+      if(!info.def)kids.push(el('p',{className:'note',textContent:'مقدرتش أجيب الشرح الإنجليزي. اتأكد من النت وجرّب تاني.'}));
     }
     if(!loading)kids.push(egBlock(word,info));
     const save=el('button',{className:'btn',textContent:saved?'شيلها من كلماتي':'احفظ الكلمة',disabled:loading&&!saved,onclick:()=>{
