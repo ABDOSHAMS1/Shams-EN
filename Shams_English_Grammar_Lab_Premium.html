@@ -511,6 +511,39 @@ html[data-view="words"] #tabs [data-tab="home"],html[data-view="words"] #tabs [d
 .bd-say{display:flex;flex-wrap:wrap;gap:6px;align-items:center;direction:ltr}
 .bd-say b{background:#d8ff3e;color:#141641;border-radius:6px;padding:0 8px}
 .bd-say button{padding:5px 12px;font-size:13px}
+.rr-brand{font-family:var(--display);font-weight:800;font-size:18px;color:var(--ink);text-decoration:none;white-space:nowrap}
+.rr-nav{display:flex;gap:4px;margin-inline-start:auto}
+.rr-nav a{text-decoration:none;color:var(--ink);padding:7px 14px;border-radius:99px;font-size:14.5px}
+.rr-nav a:hover{background:var(--line)}
+html[data-view="grammar"] .rr-nav a[data-v="grammar"],html[data-view="words"] .rr-nav a[data-v="words"]{background:var(--ink);color:var(--bg)}
+.topbar-in{flex-wrap:wrap}
+html[data-view="grammar"] #tabs{display:none}
+html[data-view="words"] #tabs{order:5;flex-basis:auto}
+@media (max-width:520px){.rr-brand{flex:1 1 auto}.rr-nav{order:3;flex-basis:100%;margin:0}}
+.rr-hero{padding:24px 0 28px}
+.rr-hero h1{font-weight:800;font-size:clamp(40px,8vw,80px);line-height:1.05;letter-spacing:-.03em;margin:0}
+.rr-hero mark{background:#d8ff3e;color:#141641;padding:0 .12em;border-radius:.12em}
+.rr-hero p{text-align:right;color:var(--muted);margin:16px 0 0}
+.rr-next{display:flex;width:100%;align-items:center;gap:22px;text-align:left;padding:28px;border-radius:20px;border:0;background:var(--blue);color:#fff;flex-wrap:wrap}
+.rr-next:hover{background:var(--blue);filter:brightness(1.12)}
+.rr-next>span{font-family:var(--display);font-weight:800;font-size:64px;line-height:1;color:#d8ff3e}
+.rr-next{white-space:normal}
+.rr-next div{flex:1 1 220px;min-width:0}
+.rr-next b{display:block;font-family:var(--display);font-size:28px;line-height:1.2}
+.rr-next p{margin:6px 0 0;font-weight:300}
+.rr-next em{font-style:normal;font-weight:600;background:#d8ff3e;color:#141641;border-radius:99px;padding:8px 18px}
+.lib-filter{margin-top:24px}
+.lib-group h2{font-size:28px;color:var(--ink);font-weight:800;margin:40px 0 14px}
+.lib-grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.lesson-tile{flex-direction:column;border-radius:20px;border:2px solid var(--ink);padding:20px;gap:18px;min-height:190px;justify-content:space-between;backdrop-filter:none;-webkit-backdrop-filter:none}
+.lesson-tile .n{width:auto;height:auto;background:none!important;font-size:40px;line-height:1;border-radius:0;color:var(--accent)}
+.lesson-tile b{font-size:18px;font-family:var(--display)}
+.lib-group:nth-of-type(odd) .lesson-tile{background:var(--blue);border-color:var(--blue)}
+.lib-group:nth-of-type(odd) .lesson-tile *{color:#fff}
+.lib-group:nth-of-type(odd) .lesson-tile .n{color:#d8ff3e}
+.lesson-tile.done,.lib-group .lesson-tile.done{background:#d8ff3e;border-color:#d8ff3e}
+.lesson-tile.done *,.lib-group .lesson-tile.done *{color:#141641!important}
+.lesson-tile:hover{transform:translateY(-4px)}
 .room-link{text-decoration:none;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:#d8ff3e;color:#141641;font-weight:600;font-size:14px;white-space:nowrap}
 }
 @media print{.room-link{display:none}}
@@ -536,14 +569,15 @@ html[data-view="words"] #tabs [data-tab="home"],html[data-view="words"] #tabs [d
 <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
 </defs></svg>
 <header class="topbar"><div class="topbar-in">
- <button class="brand" onclick="home()" aria-label="Shams English, home"><span class="logo" aria-hidden="true"></span><span class="brand-name">Shams <span>English</span></span></button>
+ <a class="rr-brand" href="book.html">Shams Reading Room</a>
+ <nav class="rr-nav" dir="rtl" aria-label="الأقسام"><a href="book.html#book">الكتاب</a><a href="Shams_English_Grammar_Lab_Premium.html" data-v="grammar">الجرامر</a><a href="Shams_English_Grammar_Lab_Premium.html?view=words" data-v="words">كلماتي</a></nav>
  <nav class="tabs" id="tabs" aria-label="Sections">
   <button data-tab="home" onclick="home()"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></button>
   <button data-tab="lessons" onclick="showLessons()"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span>Lessons</span></button>
   <button data-tab="words" onclick="showBoard()"><svg class="ico" aria-hidden="true"><use href="#i-words"/></svg><span>My words</span></button>
   <button data-tab="review" onclick="showReviewDashboard()"><svg class="ico" aria-hidden="true"><use href="#i-review"/></svg><span>Review</span><i class="badge" id="dueBadge" aria-label="reviews due"></i></button>
  </nav>
- <div class="head-tools"><a class="room-link" href="book.html" dir="rtl">الرئيسية</a><button class="ghost icon-btn" id="voiceBtn" onclick="toggleVoicePanel()" aria-label="Voice settings" title="Voice settings"><svg class="ico" aria-hidden="true"><use href="#i-voice"/></svg></button></div>
+ <div class="head-tools"><button class="ghost icon-btn" id="voiceBtn" onclick="toggleVoicePanel()" aria-label="Voice settings" title="Voice settings"><svg class="ico" aria-hidden="true"><use href="#i-voice"/></svg></button></div>
 </div></header>
 <div class="legacy" aria-hidden="true"><div id="nav"></div><span id="pct"></span><span id="count"></span><span id="bar"></span><span id="savedSide"></span></div>
 <main id="app"></main>
@@ -1399,10 +1433,11 @@ function showLessons(){
  const vis=i=>libFilter==='all'||(libFilter==='todo'&&!completed.includes(i))||(libFilter==='done'&&completed.includes(i));
  const tile=(l,i)=>`<button class="lesson-tile${completed.includes(i)?' done':''}" onclick="go(${i})"><span class="n">${completed.includes(i)?'✓':i+1}</span><div><b>${l.title}</b><span>${l.level}</span><p>${l.desc}</p></div></button>`;
  const body=groups.map(g=>{const items=lessons.map((l,i)=>[l,i]).filter(([l,i])=>l.group===g&&vis(i));return items.length?`<section class="lib-group"><h2>${capWords(g)}</h2><div class="lib-grid">${items.map(([l,i])=>tile(l,i)).join('')}</div></section>`:''}).join('');
- app.innerHTML=`<div class="lib-head"><div><h1>Lessons</h1><p class="muted" style="margin:0">${completed.length} of ${lessons.length} done. They go from basic to advanced.</p></div>
- <div class="lib-filter" role="group" aria-label="Filter lessons">${[['all','All'],['todo','To do'],['done','Done']].map(([k,t])=>`<button class="${libFilter===k?'on':''}" aria-pressed="${libFilter===k}" onclick="libFilter='${k}';showLessons()">${t}</button>`).join('')}</div></div>
- ${body||`<p class="muted" style="margin-top:24px">${libFilter==='done'?'No finished lessons yet. Open one and mark it as completed.':'Every lesson is done.'}</p>`}
- <div class="card"><h2>Grammar confusions</h2><p class="muted">Side-by-side comparisons of structures that look alike, like do vs does or since vs for.</p><button onclick="showConfusions()">Open comparisons</button></div>`;
+ const nx=nextLesson();
+ app.innerHTML=`<div class="rr-hero"><h1>Learn a rule.<br><mark>Use it.</mark></h1><p dir="rtl">${lessons.length} درس جرامر من الأساس للمتقدم. خلصت ${completed.length} منهم.</p></div>
+ <button class="rr-next" onclick="go(${nx})"><span>${nx+1}</span><div><b>${lessons[nx].title}</b><p>${lessons[nx].desc}</p></div><em dir="rtl">${completed.length?'كمّل من هنا':'ابدأ من هنا'}</em></button>
+ <div class="lib-filter" role="group" aria-label="Filter lessons">${[['all','All'],['todo','To do'],['done','Done']].map(([k,t])=>`<button class="${libFilter===k?'on':''}" aria-pressed="${libFilter===k}" onclick="libFilter='${k}';showLessons()">${t}</button>`).join('')}</div>
+ ${body||`<p class="muted" style="margin-top:24px">${libFilter==='done'?'No finished lessons yet. Open one and mark it as completed.':'Every lesson is done.'}</p>`}`;
 }
 
 /* ===== Review hub ===== */
