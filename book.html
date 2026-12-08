@@ -123,6 +123,20 @@ form.add .btn{background:var(--mark);color:var(--on-mark)}
 #list .body{grid-column:1/-1}
 .empty{padding:2rem 0;color:var(--soft)}
 #toast{position:fixed;z-index:30;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--ground);padding:.6rem 1.1rem;border-radius:99px;font-size:.92rem;max-width:92vw}
+.shelf{display:flex;gap:.75rem;flex-wrap:wrap;margin:.5rem 0 1rem}
+.shelf button{flex:1 1 14rem;text-align:start;padding:.9rem 1.1rem;border-radius:1rem;background:var(--sheet);box-shadow:inset 0 0 0 1.5px var(--line)}
+.shelf button b{display:block;font-family:var(--display);font-size:1.15rem;direction:ltr;text-align:right}
+.shelf button span{font-size:.85rem;opacity:.85}
+.shelf button[aria-pressed="true"]{background:var(--blue);color:var(--on-blue);box-shadow:none}
+.say{direction:ltr;display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.35rem 0}
+.say .syl{font-family:var(--display);font-weight:700;background:var(--mark);color:var(--on-mark);border-radius:.4rem;padding:0 .5rem}
+.say .ipa{color:var(--soft);font-size:.95rem}
+.say button{display:inline-flex;gap:.35rem;align-items:center;padding:.25rem .75rem;border-radius:99px;box-shadow:inset 0 0 0 1.5px var(--line);min-height:2.25rem;font-size:.9rem}
+details.eg{margin:.5rem 0}
+details.eg summary{cursor:pointer;font-weight:600;padding:.25rem 0}
+details.eg p{font-size:1.1rem}
+details.eg form{display:flex;gap:.4rem;margin-top:.4rem}
+details.eg input{flex:1;min-width:0;background:var(--ground);border:1.5px solid var(--line);border-radius:.6rem;padding:.35rem .6rem}
 @media(max-width:30rem){header{display:grid;grid-template-columns:1fr auto}nav{grid-row:2;grid-column:1/-1}#theme{grid-row:1;grid-column:2}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -163,6 +177,10 @@ form.add .btn{background:var(--mark);color:var(--on-mark)}
   </section>
 
   <section id="book" hidden>
+    <div class="shelf" role="group" aria-label="اختار الكتاب">
+      <button data-book="secret" aria-pressed="true"><b>The Secret</b><span>من نسختك أنت</span></button>
+      <button data-book="thinketh" aria-pressed="false"><b>As a Man Thinketh</b><span>James Allen · ترشيحي، وجاهز للقراءة</span></button>
+    </div>
     <div class="drop" id="drop">
       <p><strong id="dropTitle">ضيف نسختك من الكتاب</strong><span id="dropText">اختار ملف PDF أو TXT من جهازك. الملف بيفضل على جهازك ومش بيترفع على أي مكان.</span></p>
       <div class="row" style="margin:0">
@@ -215,6 +233,7 @@ form.add .btn{background:var(--mark);color:var(--on-mark)}
 <div class="card" id="card" role="dialog" aria-label="معنى الكلمة" hidden></div>
 <div id="toast" role="status" hidden></div>
 
+<script src="words-data.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const store={
@@ -228,13 +247,14 @@ if(!Array.isArray(words))words=[];
 let book={name:'',pages:[SAMPLE]}, pageNo=0, filter='all';
 
 const norm=w=>w.toLowerCase().replace(/’/g,"'").replace(/^['-]+|['-]+$/g,'').replace(/'s$/,'');
+const show=w=>w.includes(' ')?(w[0].toUpperCase()+w.slice(1)).replace(/\bi\b/g,'I'):w;
 const find=w=>words.find(x=>x.word===norm(w));
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
 const icon=n=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),u=document.createElementNS('http://www.w3.org/2000/svg','use');u.setAttribute('href','#i-'+n);s.append(u);return s};
 const iconBtn=(n,label,fn)=>{const b=el('button',{className:'icon',title:label,onclick:fn},icon(n));b.setAttribute('aria-label',label);return b};
 let toastTimer;
 function toast(msg){$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3200)}
-function say(w){if(!window.speechSynthesis)return toast('المتصفح ده مش بينطق');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(w);u.lang='en-US';u.rate=.85;speechSynthesis.speak(u)}
+function say(w,rate=.85){if(!window.speechSynthesis)return toast('المتصفح ده مش بينطق');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(w);u.lang='en-US';u.rate=rate;speechSynthesis.speak(u)}
 
 /* Meanings: free dictionary (English) + MyMemory (Arabic) */
 const cache={};
@@ -255,7 +275,7 @@ async function english(w){
   for(const s of stems(w)){
     const d=await getJSON('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(s));
     const m=d?.[0]?.meanings?.[0];
-    if(m?.definitions?.[0])return{base:s,pos:m.partOfSpeech||'',def:m.definitions[0].definition,example:m.definitions[0].example||''};
+    if(m?.definitions?.[0])return{base:s,ipa:d[0].phonetic||d[0].phonetics?.find(p=>p.text)?.text||'',pos:m.partOfSpeech||'',def:m.definitions[0].definition,example:m.definitions[0].example||''};
   }
   return null;
 }
@@ -267,17 +287,84 @@ async function arabic(w){
 async function lookup(w){
   if(cache[w])return cache[w];
   const [en,ar]=await Promise.all([english(w),arabic(w)]);
-  const r={ar,pos:en?.pos||'',def:en?.def||'',example:en?.example||''};
+  const r={ar,ipa:en?.ipa||'',pos:en?.pos||'',def:en?.def||'',example:en?.example||''};
   if(ar&&en)cache[w]=r;
   return r;
 }
 
+/* Pronunciation split + Egyptian meaning */
+function syllables(w){
+  if(!/^[a-z]+$/.test(w)||w.length<4)return w;
+  const V='aeiouy',isV=c=>V.includes(c),groups=[];
+  for(let i=0;i<w.length;i++)if(isV(w[i])&&!(i===0&&w[i]==='y')){const s=i;while(i+1<w.length&&isV(w[i+1]))i++;groups.push([s,i])}
+  for(let g=groups.length-2;g>0;g--){const [s,e]=groups[g];if(s===e&&w[s]==='e'&&/^(ment|ly|ful|ness|less)s?$/.test(w.slice(s+1)))groups.splice(g,1)}
+  const last=groups[groups.length-1];
+  if(groups.length>1&&last[0]===last[1]){
+    const i=last[0],end=w.slice(i);
+    if(end==='e'&&!/[^aeiouy]le$/.test(w))groups.pop();
+    else if((end==='ed'&&!/[td]ed$/.test(w))||(end==='es'&&!/([szxg]|ch|sh|c)es$/.test(w)))groups.pop();
+  }
+  const cuts=[];
+  for(let g=0;g+1<groups.length;g++){
+    const a=groups[g][1]+1,b=groups[g+1][0],mid=w.slice(a,b);
+    if(mid.length<=1)cuts.push(a);
+    else if(mid.length>2&&/(str|spr|scr|spl)$/.test(mid))cuts.push(b-3);
+    else if(mid.length>2&&/(st|sp|sc)$/.test(mid))cuts.push(b-2);
+    else if(/(ch|sh|th|ph|[bcdfgkpt][lr])$/.test(mid))cuts.push(b-2);
+    else cuts.push(b-1);
+  }
+  return [0,...cuts].map((c,i,all)=>w.slice(c,all[i+1])).join('·');
+}
+const egOf=w=>{for(const s of stems(w)){const v=window.EG_GLOSS?.[s];if(v)return v}return ''};
+function soundRow(w,ipa){
+  const row=el('div',{className:'say'});
+  if(/^[a-z'-]+$/.test(w))row.append(el('span',{className:'syl',textContent:syllables(w),title:'تقطيع تقريبي'}));
+  if(ipa)row.append(el('span',{className:'ipa',textContent:ipa}));
+  row.append(el('button',{type:'button',onclick:()=>say(w)},icon('sound'),'Listen'),el('button',{type:'button',onclick:()=>say(w,.45)},'Slow'));
+  return row;
+}
+const opened=new Set();
+function egBlock(w,info){
+  const item=find(w),text=item?.eg||info.eg||egOf(w);
+  const box=el('details',{className:'eg',open:opened.has(w)},el('summary',{textContent:'بالمصري'}));
+  box.ontoggle=()=>box.open?opened.add(w):opened.delete(w);
+  if(text)box.append(el('p',{textContent:text}));
+  else{
+    box.append(el('p',{className:'note',textContent:'لسه مفيش معنى مصري للكلمة دي. اكتبه بطريقتك:'}));
+    const input=el('input',{placeholder:'معناها بالمصري',maxLength:200});input.setAttribute('aria-label','المعنى بالمصري');
+    box.append(el('form',{onsubmit:e=>{
+      e.preventDefault();const v=input.value.trim();if(!v)return;
+      if(!find(w))addWord(w,info);
+      find(w).eg=v;info.eg=v;persist();toast('اتحفظ المعنى في كلماتي');
+      box.replaceChildren(box.firstChild,el('p',{textContent:v}));
+    }},input,el('button',{className:'btn',textContent:'احفظ'})));
+  }
+  return box;
+}
+
+/* Words from the Grammar Lab (same browser storage). Each is imported once, so deleting one here sticks. */
+function importLab(){
+  let lab=store.get('englishBoardData',null);
+  if(!Array.isArray(lab))lab=window.LAB_SEED||[];
+  const done=new Set(store.get('shamsLabImported',[]));let changed=false;
+  for(const x of lab){
+    const w=norm(String(x?.en||'').trim());
+    if(!w||done.has(w))continue;
+    done.add(w);changed=true;
+    if(find(w))continue;
+    const seed=(window.LAB_SEED||[]).find(s=>s.en===x.en);
+    words.push({word:w,eg:x.ar||'',ar:x.msa||seed?.msa||'',def:'',pos:'',ipa:'',example:x.ex||x.exs?.[0]||'',known:(x.reads||0)>=5,added:0});
+  }
+  if(changed&&store.set('shamsBookWords',words))store.set('shamsLabImported',[...done]);
+}
+
 /* Saved words */
+const fill=(item,info)=>Object.entries(info).forEach(([k,v])=>{if(v&&!item[k])item[k]=v});
 function persist(){store.set('shamsBookWords',words);refresh()}
 function addWord(word,info={}){
   const w=norm(word);
   if(!w||find(w))return false;
-  words.unshift({word:w,ar:info.ar||'',def:info.def||'',pos:info.pos||'',example:info.example||'',known:false,added:Date.now()});
+  words.unshift({word:w,ar:info.ar||'',eg:info.eg||'',ipa:info.ipa||'',def:info.def||'',pos:info.pos||'',example:info.example||'',known:false,added:Date.now()});
   persist();return true;
 }
 function removeWord(w){words=words.filter(x=>x.word!==w);persist()}
@@ -288,20 +375,23 @@ function refresh(){
   $('count').textContent=words.length;
   $('wordState').textContent=words.length?`${words.length} محفوظة، منها ${fresh} لسه جديدة`:'لسه مفيش كلمات محفوظة';
   document.querySelectorAll('.w').forEach(s=>{const i=find(s.textContent);s.classList.toggle('saved',!!i&&!i.known);s.classList.toggle('known',!!i&&i.known)});
-  $('recent').replaceChildren(...(words.length?words.slice(0,12).map(w=>el('li',{},el('span',{textContent:w.ar||'—'}),el('b',{className:'en',textContent:w.word}))):[el('p',{textContent:'اضغط على أي كلمة في الصفحة واحفظها، وهتظهر هنا.'})]));
+  $('recent').replaceChildren(...(words.length?words.slice(0,12).map(w=>el('li',{},el('span',{textContent:w.eg||w.ar||'—'}),el('b',{className:'en',textContent:show(w.word)}))):[el('p',{textContent:'اضغط على أي كلمة في الصفحة واحفظها، وهتظهر هنا.'})]));
   renderList();
 }
 function renderList(){
   const q=$('search').value.trim().toLowerCase();
-  const shown=words.filter(w=>(filter==='all'||(filter==='known')===w.known)&&(!q||w.word.includes(q)||w.ar.includes(q)));
+  const shown=words.filter(w=>(filter==='all'||(filter==='known')===w.known)&&(!q||w.word.includes(q)||w.ar.includes(q)||(w.eg||'').includes(q)));
   $('list').replaceChildren(...shown.map(w=>{
-    const body=el('div',{className:'body'},el('div',{textContent:w.ar||'مفيش معنى عربي لسه'}));
+    const body=el('div',{className:'body'},soundRow(w.word,w.ipa));
+    if(w.ar)body.append(el('div',{textContent:w.ar}));
     if(w.def)body.append(el('div',{className:'def',textContent:w.def}));
+    if(w.example)body.append(el('div',{className:'def',textContent:'“'+w.example+'”'}));
+    body.append(egBlock(w.word,w));
     const known=iconBtn('check',w.known?'رجّعها كلمة جديدة':'علّم إني حفظتها',()=>toggleKnown(w));
     known.setAttribute('aria-pressed',w.known);
     return el('li',{className:w.known?'is-known':''},
-      el('div',{},el('span',{className:'word',textContent:w.word})),
-      el('div',{className:'acts'},iconBtn('sound','انطق',()=>say(w.word)),known,iconBtn('trash','امسح',()=>{if(confirm('تمسح كلمة '+w.word+'؟'))removeWord(w.word)})),
+      el('div',{},el('span',{className:'word',textContent:show(w.word)})),
+      el('div',{className:'acts'},known,iconBtn('trash','امسح',()=>{if(confirm('تمسح كلمة '+w.word+'؟'))removeWord(w.word)})),
       body);
   }));
   if(!shown.length)$('list').append(el('p',{className:'empty',textContent:words.length?'مفيش كلمات هنا.':'لسه مفيش كلمات. افتح الكتاب واضغط على أي كلمة، أو ضيف واحدة من فوق.'}));
@@ -324,8 +414,8 @@ async function openCard(span){
   const mine=++ticket,c=$('card');
   const draw=(info,loading)=>{
     const saved=find(word);
-    const head=el('div',{className:'top'},el('h3',{textContent:word}),el('div',{},iconBtn('sound','انطق',()=>say(word)),iconBtn('x','اقفل',closeCard)));
-    const kids=[head];
+    const head=el('div',{className:'top'},el('h3',{textContent:word}),iconBtn('x','اقفل',closeCard));
+    const kids=[head,soundRow(word,info.ipa)];
     if(loading)kids.push(el('p',{className:'note',textContent:'بجيب المعنى…'}));
     else{
       if(info.ar)kids.push(el('p',{className:'ar',textContent:info.ar}));
@@ -334,6 +424,7 @@ async function openCard(span){
       if(!info.ar&&!info.def)kids.push(el('p',{className:'note',textContent:'مقدرتش أجيب المعنى. اتأكد من النت وجرّب تاني، أو احفظ الكلمة دلوقتي.'}));
       else kids.push(el('p',{className:'note',textContent:'ترجمة آلية، والمعنى ممكن يختلف حسب الجملة.'}));
     }
+    if(!loading)kids.push(egBlock(word,info));
     const save=el('button',{className:'btn',textContent:saved?'شيلها من كلماتي':'احفظ الكلمة',disabled:loading&&!saved,onclick:()=>{
       if(saved)removeWord(word);else{addWord(word,info);toast('اتحفظت في كلماتي')}
       draw(info,false);
@@ -342,12 +433,12 @@ async function openCard(span){
     c.replaceChildren(...kids);c.hidden=false;place(span);
   };
   const saved=find(word);
-  if(saved&&(saved.ar||saved.def))return draw(saved,false);
+  if(saved&&saved.def)return draw(saved,false);
   draw({},true);
   const info=await lookup(word);
   if(mine!==ticket)return;
-  if(saved){Object.assign(saved,info);persist()}
-  draw(info,false);
+  if(saved){fill(saved,info);persist()}
+  draw(saved||info,false);
 }
 
 /* Reader */
@@ -365,15 +456,37 @@ function renderPage(){
   }));
   $('num').value=pageNo+1;$('num').max=book.pages.length;$('total').textContent=book.pages.length;
   $('prev').disabled=pageNo===0;$('next').disabled=pageNo===book.pages.length-1;
-  const own=!!book.name;
-  $('bookName').textContent=own?book.name:'صفحة تجريبية';
+  const own=!!book.name,builtin=current==='thinketh';
+  $('drop').hidden=builtin;
+  document.querySelectorAll('[data-book]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.book===current));
+  $('bookName').textContent=builtin?'As a Man Thinketh':own?book.name:'صفحة تجريبية';
   $('dropTitle').textContent=own?'كتابك جاهز':'ضيف نسختك من الكتاب';
   $('removeBook').hidden=!own;$('pick').textContent=own?'غيّر الملف':'اختار ملف';
-  $('bookState').textContent=own?`${book.name} · صفحة ${pageNo+1} من ${book.pages.length}`:'The Secret: ضيف نسختك وابدأ قراءة';
-  if(own)store.set('shamsBookPos',pageNo);
+  $('bookState').textContent=builtin?`As a Man Thinketh · صفحة ${pageNo+1} من ${book.pages.length}`:own?`${book.name} · صفحة ${pageNo+1} من ${book.pages.length}`:'The Secret و As a Man Thinketh';
+  if(own||builtin)store.set(posKey(),pageNo);
+  store.set('shamsBookCurrent',current);
   refresh();
 }
 function go(n){pageNo=n;renderPage();$('page').scrollIntoView({block:'start'})}
+
+/* Shelf */
+let current='secret',mySecret={name:'',pages:[SAMPLE]},thinketh=null;
+const posKey=()=>current==='thinketh'?'shamsBookPosThinketh':'shamsBookPos';
+async function loadThinketh(){
+  if(thinketh)return thinketh;
+  const r=await fetch('books/as-a-man-thinketh.txt');
+  if(!r.ok)throw new Error('missing');
+  const text=(await r.text()).replace(/\r/g,'');
+  return thinketh={name:'',pages:paginate(text)};
+}
+let shelfTicket=0;
+async function openBook(id){
+  const mine=++shelfTicket;
+  let next=mySecret;
+  if(id==='thinketh'){try{next=await loadThinketh()}catch{renderPage();return toast('مقدرتش أفتح الكتاب. محتاج تفتح الموقع من اللينك مش من ملف على الجهاز.')}}
+  if(mine!==shelfTicket)return;
+  current=id==='thinketh'?id:'secret';book=next;pageNo=store.get(posKey(),0);renderPage();
+}
 
 /* Book file: parsed in the browser, kept in IndexedDB */
 function db(mode,fn){
@@ -432,7 +545,7 @@ async function loadFile(file){
   try{
     const pages=isPdf?await readPdf(file):paginate(await file.text());
     if(!pages.length)throw new Error('empty');
-    book={name:file.name.replace(/\.(pdf|txt)$/i,''),pages};pageNo=0;renderPage();
+    book=mySecret={name:file.name.replace(/\.(pdf|txt)$/i,''),pages};current='secret';pageNo=0;renderPage();
     try{await db('readwrite',s=>s.put(book,'current'));toast('الكتاب جاهز')}catch{toast('الكتاب فتح، بس المتصفح مش هيفتكره بعد ما تقفل')}
   }catch(e){
     toast(e.message==='empty'?'الملف مفيهوش نص، غالباً صور متصورة. جرّب نسخة تانية.':e.message==='cdn'?'محتاج نت عشان أقرأ ملفات PDF':'مقدرتش أقرأ الملف. جرّب نسخة تانية.');
@@ -463,7 +576,7 @@ $('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');loadF
 $('removeBook').onclick=async()=>{
   if(!confirm('تشيل الكتاب من المتصفح؟ كلماتك هتفضل.'))return;
   try{await db('readwrite',s=>s.delete('current'))}catch{}
-  book={name:'',pages:[SAMPLE]};pageNo=0;renderPage();
+  book=mySecret={name:'',pages:[SAMPLE]};pageNo=0;renderPage();
 };
 let size=store.get('shamsBookSize',1.2);
 const setSize=d=>{size=Math.min(1.9,Math.max(.95,size+d));document.documentElement.style.setProperty('--size',size+'rem');store.set('shamsBookSize',size)};
@@ -481,7 +594,7 @@ $('add').onsubmit=async e=>{
   if(find(w))return toast('الكلمة دي موجودة عندك');
   addWord(w,{ar:mine});e.target.reset();toast('اتضافت');
   const info=await lookup(w),item=find(w);
-  if(item){Object.assign(item,info,mine?{ar:mine}:{});persist()}
+  if(item){fill(item,info);persist()}
 };
 document.querySelectorAll('.filters button').forEach(b=>b.onclick=()=>{
   filter=b.dataset.f;document.querySelectorAll('.filters button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderList();
@@ -498,7 +611,7 @@ $('import').onchange=async e=>{
     const str=v=>typeof v==='string'?v:'';
     for(const d of data){
       const w=norm(str(d?.word));
-      if(w&&!find(w)){words.push({word:w,ar:str(d.ar),def:str(d.def),pos:str(d.pos),example:str(d.example),known:!!d.known,added:+d.added||Date.now()});n++}
+      if(w&&!find(w)){words.push({word:w,ar:str(d.ar),def:str(d.def),eg:str(d.eg),ipa:str(d.ipa),pos:str(d.pos),example:str(d.example),known:!!d.known,added:+d.added||Date.now()});n++}
     }
     persist();toast(`رجعت ${n} كلمة`);
   }catch{toast('الملف ده مش نسخة كلمات صالحة')}
@@ -506,8 +619,11 @@ $('import').onchange=async e=>{
 };
 addEventListener('storage',e=>{if(e.key==='shamsBookWords'){words=store.get('shamsBookWords',[]);refresh()}});
 
-route();renderPage();
-db('readonly',s=>s.get('current')).then(b=>{if(b?.pages?.length){book=b;pageNo=store.get('shamsBookPos',0);renderPage()}}).catch(()=>{});
+document.querySelectorAll('[data-book]').forEach(b=>b.onclick=()=>openBook(b.dataset.book));
+importLab();
+const lastBook=store.get('shamsBookCurrent','secret');
+route();
+db('readonly',s=>s.get('current')).then(b=>{if(b?.pages?.length)mySecret=b}).catch(()=>{}).finally(()=>openBook(lastBook));
 </script>
 </body>
 </html>

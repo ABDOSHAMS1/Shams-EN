@@ -504,6 +504,8 @@ input:focus,textarea:focus,select:focus,.qa-bar:focus-within{border-color:var(--
 .door:hover,.lesson-tile:hover{border-color:var(--accent);box-shadow:var(--shadow)}
 .formula,.diff-line{border-inline-start:0}
 #voicePanel input[type=range]{accent-color:var(--accent)}
+.home-remind{display:none!important}
+.doors{grid-template-columns:repeat(2,minmax(0,1fr))}
 .room-link{text-decoration:none;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:#d8ff3e;color:#141641;font-weight:600;font-size:14px;white-space:nowrap}
 }
 @media print{.room-link{display:none}}
@@ -533,7 +535,6 @@ input:focus,textarea:focus,select:focus,.qa-bar:focus-within{border-color:var(--
  <nav class="tabs" id="tabs" aria-label="Sections">
   <button data-tab="home" onclick="home()"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></button>
   <button data-tab="lessons" onclick="showLessons()"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span>Lessons</span></button>
-  <button data-tab="words" onclick="showBoard()"><svg class="ico" aria-hidden="true"><use href="#i-words"/></svg><span>My words</span></button>
   <button data-tab="review" onclick="showReviewDashboard()"><svg class="ico" aria-hidden="true"><use href="#i-review"/></svg><span>Review</span><i class="badge" id="dueBadge" aria-label="reviews due"></i></button>
  </nav>
  <div class="head-tools"><a class="room-link" href="book.html" dir="rtl">الكتاب وكلماتي</a><button class="ghost icon-btn" id="voiceBtn" onclick="toggleVoicePanel()" aria-label="Voice settings" title="Voice settings"><svg class="ico" aria-hidden="true"><use href="#i-voice"/></svg></button></div>
@@ -1339,7 +1340,7 @@ function home(){
  const C=2*Math.PI*88;
  app.innerHTML=`<section class="hello">
  <div><h1>${greet()}.<br>Let's build one clear sentence today.</h1>
- <p>Learn a rule, hear it, test yourself, then keep the new words you meet along the way.</p></div>
+ <p>Learn a rule, hear it, then test yourself.</p></div>
  <div class="sun-wrap" role="img" aria-label="${n} of ${T} lessons completed"><div class="sun-rays"></div>
   <svg class="sun-ring" viewBox="0 0 200 200" aria-hidden="true"><circle class="track" cx="100" cy="100" r="88"/><circle class="fill" cx="100" cy="100" r="88" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-off="${C*(1-n/T)}"/></svg>
   <div class="sun-center"><b>${pct}%</b><span>${n} of ${T} lessons</span></div></div>
@@ -1347,7 +1348,6 @@ function home(){
 <div class="next-up"><span class="n">${String(nx+1).padStart(2,'0')}</span><div><small>${n===T?'All lessons done. Revisit any of them':'Up next'}</small><b>${L.title}</b><small>${L.desc}</small></div><button onclick="go(${nx})">${n?'Continue':'Start'} lesson</button></div>
 <div class="doors">
  <button class="door" onclick="showLessons()">${ico('book')}<b>Lessons</b><span>20 grammar lessons, from sentence order to conditionals.</span><em>${n} completed</em></button>
- <button class="door" onclick="showBoard()">${ico('words')}<b>My words</b><span>Type it, say it or snap a photo. It's saved with its meaning.</span><em>${c.all} saved · ${c.done} mastered</em></button>
  <button class="door" onclick="showReviewDashboard()">${ico('review')}<b>Review</b><span>Your review schedule, saved chunks and comparisons.</span><em>${due?due+' due today':'Nothing due today'}</em></button>
 </div>
 <div class="card home-how"><h2>How to study one lesson</h2><div class="home-steps"><div><b>1</b><strong>Understand the structure</strong><span>Know the word order and the verb form.</span></div><div><b>2</b><strong>Read the examples</strong><span>Say each sentence out loud and notice what changes.</span></div><div><b>3</b><strong>Test yourself</strong><span>Answer without looking at the explanation.</span></div><div><b>4</b><strong>Make your own sentence</strong><span>Use the rule in a situation from your life.</span></div></div></div>`;
@@ -1377,7 +1377,6 @@ function showReviewDashboard(){
  app.innerHTML=`<h1>Review</h1><p class="lead">Come back to what you studied after 1, 3, 7 and 14 days. Try to remember first, then check.</p>
  <div class="hub">
   <div class="card compact"><h2>Due today (${due.length})</h2>${dueReviewHTML()}</div>
-  <div class="card compact"><h2>Practise your words</h2><p class="muted">${left?`${left} of ${c.all} words still need reading practice.`:'Every saved word is mastered. Add new ones.'}</p><button class="primary" onclick="showBoard();setTimeout(bdGoLast,80)">${left?'Continue reading':'Open my words'}</button></div>
  </div>
  <div class="confusion-hero"><h2>Spaced repetition · التكرار المتباعد</h2><p>Instead of rereading a lesson ten times in one day, recall it after growing gaps.</p><p class="arabic">المراجعة بتدرّبك تستدعي المعلومة من الذاكرة. كل مرة حاول تحل الأول من غير ما تبص، وبعدها راجع إجابتك.</p>
  <div class="timeline"><span>Study</span><span>+1 day</span><span>+3 days</span><span>+7 days</span><span>+14 days</span></div></div>
@@ -1393,6 +1392,7 @@ function showReviewDashboard(){
 function bdStatsHTML(){const c=bdCounts();return `<div><b>${c.all}</b><span>Saved</span></div><div><b>${c.started}</b><span>Started</span></div><div><b>${c.done}</b><span>Mastered · ${BD_GOAL}×</span></div><div><b>${c.word}</b><span>Single words</span></div><div><b>${c.phrase+c.chunk+c.pattern}</b><span>Phrases &amp; chunks</span></div>`}
 function bdRefreshStats(){const s=document.querySelector('.bd-stats');if(s)s.innerHTML=bdStatsHTML();const c=bdCounts(),pb=document.querySelector('.bd-progress span');if(pb)pb.style.width=(c.all?Math.round(c.done/c.all*100):0)+'%'}
 function showBoard(){
+ location.href='book.html#words';return; /* words now live in the Reading Room */
  current=-5;renderNav();bdFillRun++;
  const c=bdCounts(),pct=c.all?Math.round(c.done/c.all*100):0;
  document.getElementById('app').innerHTML=`<h1>My words</h1>
