@@ -158,7 +158,7 @@ details.eg input{flex:1;min-width:0;background:var(--ground);border:1.5px solid 
   <nav aria-label="الأقسام">
     <a href="#book" data-nav="book"><svg><use href="#i-book"/></svg>الكتاب</a>
     <a href="Shams_English_Grammar_Lab_Premium.html"><svg><use href="#i-pen"/></svg>الجرامر</a>
-    <a href="#words" data-nav="words"><svg><use href="#i-star"/></svg>كلماتي <span class="badge" id="count">0</span></a>
+    <a href="Shams_English_Grammar_Lab_Premium.html?view=words"><svg><use href="#i-star"/></svg>كلماتي <span class="badge" id="count">0</span></a>
   </nav>
   <button class="icon" id="theme" aria-label="تبديل الوضع الليلي"><svg><use href="#i-moon"/></svg></button>
 </header>
@@ -171,7 +171,7 @@ details.eg input{flex:1;min-width:0;background:var(--ground);border:1.5px solid 
     </div>
     <div class="doors">
       <a class="door book" href="#book"><svg><use href="#i-book"/></svg><div><b>الكتاب</b><span id="bookState">The Secret: ضيف نسختك وابدأ قراءة</span></div></a>
-      <a class="door words" href="#words"><svg><use href="#i-star"/></svg><div><b>كلماتي</b><span id="wordState">لسه مفيش كلمات محفوظة</span></div></a>
+      <a class="door words" href="Shams_English_Grammar_Lab_Premium.html?view=words"><svg><use href="#i-star"/></svg><div><b>كلماتي</b><span id="wordState">لسه مفيش كلمات محفوظة</span></div></a>
       <a class="door grammar" href="Shams_English_Grammar_Lab_Premium.html"><svg><use href="#i-pen"/></svg><div><b>الجرامر</b><span>افتح Shams Grammar Lab</span></div></a>
     </div>
   </section>
@@ -208,26 +208,6 @@ details.eg input{flex:1;min-width:0;background:var(--ground);border:1.5px solid 
     </div>
   </section>
 
-  <section id="words" hidden>
-    <h2 class="title">كلماتي</h2>
-    <form class="add" id="add">
-      <input class="en" id="newWord" placeholder="New word" aria-label="الكلمة بالإنجليزي" required maxlength="60">
-      <input id="newMeaning" placeholder="المعنى (سيبه فاضي وأنا أجيبه)" aria-label="المعنى" maxlength="200">
-      <button class="btn">ضيف الكلمة</button>
-    </form>
-    <div class="filters" role="group" aria-label="تصفية">
-      <button data-f="all" aria-pressed="true">الكل</button>
-      <button data-f="new" aria-pressed="false">جديدة عليا</button>
-      <button data-f="known" aria-pressed="false">حفظتها</button>
-    </div>
-    <input class="search" id="search" placeholder="دوّر على كلمة" aria-label="بحث">
-    <ul id="list"></ul>
-    <div class="row">
-      <button class="btn ghost" id="export">نزّل نسخة احتياطية</button>
-      <button class="btn ghost" id="importBtn">رجّع نسخة</button>
-      <input type="file" id="import" accept=".json,application/json" hidden>
-    </div>
-  </section>
 </main>
 
 <div class="card" id="card" role="dialog" aria-label="معنى الكلمة" hidden></div>
@@ -242,13 +222,13 @@ const store={
 };
 const SAMPLE=["This is a short practice page. Tap any word to see what it means.","Every morning, Omar opens his notebook and writes down one thing he is grateful for. At first it felt strange, but the habit slowly changed the way he noticed ordinary moments.","He does not believe that wishing is enough. He chooses a clear goal, imagines it, and then takes a small step towards it before the day ends."];
 
-let words=store.get('shamsBookWords',[]);
-if(!Array.isArray(words))words=[];
-let book={name:'',pages:[SAMPLE]}, pageNo=0, filter='all';
+let words=[];
+let book={name:'',pages:[SAMPLE]}, pageNo=0;
 
 const norm=w=>w.toLowerCase().replace(/’/g,"'").replace(/^['-]+|['-]+$/g,'').replace(/'s$/,'');
 const show=w=>w.includes(' ')?(w[0].toUpperCase()+w.slice(1)).replace(/\bi\b/g,'I'):w;
-const find=w=>words.find(x=>x.word===norm(w));
+const key=x=>norm(String(x?.en||'').trim());
+const find=w=>words.find(x=>key(x)===norm(w));
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
 const icon=n=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),u=document.createElementNS('http://www.w3.org/2000/svg','use');u.setAttribute('href','#i-'+n);s.append(u);return s};
 const iconBtn=(n,label,fn)=>{const b=el('button',{className:'icon',title:label,onclick:fn},icon(n));b.setAttribute('aria-label',label);return b};
@@ -285,10 +265,10 @@ async function arabic(w){
   return t&&/[؀-ۿ]/.test(t)?t:'';
 }
 async function lookup(w){
-  if(cache[w])return cache[w];
+  if(cache[w])return {...cache[w]};
   const [en,ar]=await Promise.all([english(w),arabic(w)]);
-  const r={ar,ipa:en?.ipa||'',pos:en?.pos||'',def:en?.def||'',example:en?.example||''};
-  if(ar&&en)cache[w]=r;
+  const r={msa:ar,ph:en?.ipa||'',pos:en?.pos||'',def:en?.def||'',ex:en?.example||''};
+  if(ar&&en)cache[w]={...r};
   return r;
 }
 
@@ -325,7 +305,7 @@ function soundRow(w,ipa){
 }
 const opened=new Set();
 function egBlock(w,info){
-  const item=find(w),text=item?.eg||info.eg||egOf(w);
+  const item=find(w),text=item?.ar||info.ar||egOf(w);
   const box=el('details',{className:'eg',open:opened.has(w)},el('summary',{textContent:'بالمصري'}));
   box.ontoggle=()=>box.open?opened.add(w):opened.delete(w);
   if(text)box.append(el('p',{textContent:text}));
@@ -335,66 +315,46 @@ function egBlock(w,info){
     box.append(el('form',{onsubmit:e=>{
       e.preventDefault();const v=input.value.trim();if(!v)return;
       if(!find(w))addWord(w,info);
-      find(w).eg=v;info.eg=v;persist();toast('اتحفظ المعنى في كلماتي');
+      find(w).ar=v;info.ar=v;persist();toast('اتحفظ المعنى في كلماتي');
       box.replaceChildren(box.firstChild,el('p',{textContent:v}));
     }},input,el('button',{className:'btn',textContent:'احفظ'})));
   }
   return box;
 }
 
-/* Words from the Grammar Lab (same browser storage). Each is imported once, so deleting one here sticks. */
-function importLab(){
-  let lab=store.get('englishBoardData',null);
-  if(!Array.isArray(lab))lab=window.LAB_SEED||[];
-  const done=new Set(store.get('shamsLabImported',[]));let changed=false;
-  for(const x of lab){
-    const w=norm(String(x?.en||'').trim());
-    if(!w||done.has(w))continue;
-    done.add(w);changed=true;
-    if(find(w))continue;
-    const seed=(window.LAB_SEED||[]).find(s=>s.en===x.en);
-    words.push({word:w,eg:x.ar||'',ar:x.msa||seed?.msa||'',def:'',pos:'',ipa:'',example:x.ex||x.exs?.[0]||'',known:(x.reads||0)>=5,added:0});
+/* Saved words: the same list as the My words screen */
+const DATA='englishBoardData';
+function readWords(){
+  let list=store.get(DATA,null);
+  if(!Array.isArray(list))list=(window.LAB_SEED||[]).map(x=>({...x}));
+  words=list;
+  const old=store.get('shamsBookWords',null);
+  if(Array.isArray(old)){
+    let moved=0;
+    for(const o of old)if(o?.added&&o.word&&!find(o.word)){words.unshift(newItem(o.word,{msa:o.ar,ar:o.eg,def:o.def,pos:o.pos,ph:o.ipa,ex:o.example},o.known));moved++}
+    if(!moved||saveWords())try{localStorage.removeItem('shamsBookWords')}catch{}
   }
-  if(changed&&store.set('shamsBookWords',words))store.set('shamsLabImported',[...done]);
 }
-
-/* Saved words */
+const newItem=(w,i={},known)=>({id:'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:norm(w).includes(' ')?'phrase':'word',en:norm(w),
+  msa:i.msa||'',ar:i.ar||egOf(norm(w)),def:i.def||'',pos:i.pos||'',ph:i.ph||'',ex:i.ex||'',exs:[],reads:known?5:0,_eg:1});
+function saveWords(){
+  if(!store.set(DATA,words))return false;
+  store.set('shamsLocalUpdated',Date.now());return true;
+}
 const fill=(item,info)=>Object.entries(info).forEach(([k,v])=>{if(v&&!item[k])item[k]=v});
-function persist(){store.set('shamsBookWords',words);refresh()}
+function persist(){saveWords();refresh()}
 function addWord(word,info={}){
-  const w=norm(word);
-  if(!w||find(w))return false;
-  words.unshift({word:w,ar:info.ar||'',eg:info.eg||'',ipa:info.ipa||'',def:info.def||'',pos:info.pos||'',example:info.example||'',known:false,added:Date.now()});
-  persist();return true;
+  if(!norm(word)||find(word))return false;
+  words.unshift(newItem(word,info));persist();return true;
 }
-function removeWord(w){words=words.filter(x=>x.word!==w);persist()}
-function toggleKnown(item){item.known=!item.known;persist()}
+function removeWord(w){words=words.filter(x=>key(x)!==norm(w));persist()}
 
 function refresh(){
-  const fresh=words.filter(w=>!w.known).length;
+  const fresh=words.filter(w=>(w.reads||0)<5).length;
   $('count').textContent=words.length;
-  $('wordState').textContent=words.length?`${words.length} محفوظة، منها ${fresh} لسه جديدة`:'لسه مفيش كلمات محفوظة';
-  document.querySelectorAll('.w').forEach(s=>{const i=find(s.textContent);s.classList.toggle('saved',!!i&&!i.known);s.classList.toggle('known',!!i&&i.known)});
-  $('recent').replaceChildren(...(words.length?words.slice(0,12).map(w=>el('li',{},el('span',{textContent:w.eg||w.ar||'—'}),el('b',{className:'en',textContent:show(w.word)}))):[el('p',{textContent:'اضغط على أي كلمة في الصفحة واحفظها، وهتظهر هنا.'})]));
-  renderList();
-}
-function renderList(){
-  const q=$('search').value.trim().toLowerCase();
-  const shown=words.filter(w=>(filter==='all'||(filter==='known')===w.known)&&(!q||w.word.includes(q)||w.ar.includes(q)||(w.eg||'').includes(q)));
-  $('list').replaceChildren(...shown.map(w=>{
-    const body=el('div',{className:'body'},soundRow(w.word,w.ipa));
-    if(w.ar)body.append(el('div',{textContent:w.ar}));
-    if(w.def)body.append(el('div',{className:'def',textContent:w.def}));
-    if(w.example)body.append(el('div',{className:'def',textContent:'“'+w.example+'”'}));
-    body.append(egBlock(w.word,w));
-    const known=iconBtn('check',w.known?'رجّعها كلمة جديدة':'علّم إني حفظتها',()=>toggleKnown(w));
-    known.setAttribute('aria-pressed',w.known);
-    return el('li',{className:w.known?'is-known':''},
-      el('div',{},el('span',{className:'word',textContent:show(w.word)})),
-      el('div',{className:'acts'},known,iconBtn('trash','امسح',()=>{if(confirm('تمسح كلمة '+w.word+'؟'))removeWord(w.word)})),
-      body);
-  }));
-  if(!shown.length)$('list').append(el('p',{className:'empty',textContent:words.length?'مفيش كلمات هنا.':'لسه مفيش كلمات. افتح الكتاب واضغط على أي كلمة، أو ضيف واحدة من فوق.'}));
+  $('wordState').textContent=words.length?`${words.length} محفوظة، منها ${fresh} لسه بتتذاكر. والمراجعة كمان هنا`:'لسه مفيش كلمات محفوظة';
+  document.querySelectorAll('.w').forEach(s=>{const i=find(s.textContent),k=!!i&&i.reads>=5;s.classList.toggle('saved',!!i&&!k);s.classList.toggle('known',k)});
+  $('recent').replaceChildren(...(words.length?words.slice(0,12).map(w=>el('li',{},el('span',{textContent:w.ar||w.msa||'—'}),el('b',{className:'en',textContent:w.en}))):[el('p',{textContent:'اضغط على أي كلمة في الصفحة واحفظها، وهتظهر هنا.'})]));
 }
 
 /* Word card */
@@ -415,13 +375,13 @@ async function openCard(span){
   const draw=(info,loading)=>{
     const saved=find(word);
     const head=el('div',{className:'top'},el('h3',{textContent:word}),iconBtn('x','اقفل',closeCard));
-    const kids=[head,soundRow(word,info.ipa)];
+    const kids=[head,soundRow(word,info.ph)];
     if(loading)kids.push(el('p',{className:'note',textContent:'بجيب المعنى…'}));
     else{
-      if(info.ar)kids.push(el('p',{className:'ar',textContent:info.ar}));
+      if(info.msa)kids.push(el('p',{className:'ar',textContent:info.msa}));
       if(info.def)kids.push(el('p',{className:'def'},el('i',{textContent:info.pos?info.pos+': ':''}),info.def));
-      if(info.example)kids.push(el('p',{className:'def',textContent:'“'+info.example+'”'}));
-      if(!info.ar&&!info.def)kids.push(el('p',{className:'note',textContent:'مقدرتش أجيب المعنى. اتأكد من النت وجرّب تاني، أو احفظ الكلمة دلوقتي.'}));
+      if(info.ex)kids.push(el('p',{className:'def',textContent:'“'+info.ex+'”'}));
+      if(!info.msa&&!info.def)kids.push(el('p',{className:'note',textContent:'مقدرتش أجيب المعنى. اتأكد من النت وجرّب تاني، أو احفظ الكلمة دلوقتي.'}));
       else kids.push(el('p',{className:'note',textContent:'ترجمة آلية، والمعنى ممكن يختلف حسب الجملة.'}));
     }
     if(!loading)kids.push(egBlock(word,info));
@@ -555,8 +515,9 @@ async function loadFile(file){
 
 /* Wiring */
 function route(){
-  const v=['book','words'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
-  ['home','book','words'].forEach(id=>$(id).hidden=id!==v);
+  if(location.hash==='#words')return location.replace('Shams_English_Grammar_Lab_Premium.html?view=words');
+  const v=location.hash==='#book'?'book':'home';
+  ['home','book'].forEach(id=>$(id).hidden=id!==v);
   document.querySelectorAll('[data-nav]').forEach(a=>a.dataset.nav===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   closeCard();scrollTo(0,0);
 }
@@ -583,44 +544,15 @@ const setSize=d=>{size=Math.min(1.9,Math.max(.95,size+d));document.documentEleme
 $('bigger').onclick=()=>setSize(.1);$('smaller').onclick=()=>setSize(-.1);setSize(0);
 const setBoxes=on=>{$('page').classList.toggle('boxed',on);$('boxes').setAttribute('aria-pressed',on);$('boxes').textContent=on?'اخفي المربعات':'مربعات حوالين الكلمات';store.set('shamsBookBoxes',on)};
 $('boxes').onclick=()=>setBoxes(!$('page').classList.contains('boxed'));setBoxes(store.get('shamsBookBoxes',false));
-const setTheme=t=>{document.documentElement.dataset.theme=t;store.set('shamsBookTheme',t)};
-setTheme(store.get('shamsBookTheme',matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
-$('theme').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+const setTheme=t=>document.documentElement.dataset.theme=t;
+setTheme(store.get('shamsTheme','light'));
+$('theme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';setTheme(t);store.set('shamsTheme',t)};
 
-$('add').onsubmit=async e=>{
-  e.preventDefault();
-  const raw=$('newWord').value.trim(),mine=$('newMeaning').value.trim(),w=norm(raw);
-  if(!/[a-z]/i.test(w))return toast('اكتب الكلمة بالإنجليزي');
-  if(find(w))return toast('الكلمة دي موجودة عندك');
-  addWord(w,{ar:mine});e.target.reset();toast('اتضافت');
-  const info=await lookup(w),item=find(w);
-  if(item){fill(item,info);persist()}
-};
-document.querySelectorAll('.filters button').forEach(b=>b.onclick=()=>{
-  filter=b.dataset.f;document.querySelectorAll('.filters button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderList();
-});
-$('search').oninput=renderList;
-$('export').onclick=()=>{
-  const a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(words,null,2)],{type:'application/json'})),download:'shams-words.json'});
-  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-};
-$('importBtn').onclick=()=>$('import').click();
-$('import').onchange=async e=>{
-  try{
-    const data=JSON.parse(await e.target.files[0].text());let n=0;
-    const str=v=>typeof v==='string'?v:'';
-    for(const d of data){
-      const w=norm(str(d?.word));
-      if(w&&!find(w)){words.push({word:w,ar:str(d.ar),def:str(d.def),eg:str(d.eg),ipa:str(d.ipa),pos:str(d.pos),example:str(d.example),known:!!d.known,added:+d.added||Date.now()});n++}
-    }
-    persist();toast(`رجعت ${n} كلمة`);
-  }catch{toast('الملف ده مش نسخة كلمات صالحة')}
-  e.target.value='';
-};
-addEventListener('storage',e=>{if(e.key==='shamsBookWords'){words=store.get('shamsBookWords',[]);refresh()}});
+addEventListener('storage',e=>{if(e.key===DATA){readWords();refresh()}});
+addEventListener('pageshow',e=>{if(e.persisted){readWords();refresh()}});
 
 document.querySelectorAll('[data-book]').forEach(b=>b.onclick=()=>openBook(b.dataset.book));
-importLab();
+readWords();
 const lastBook=store.get('shamsBookCurrent','secret');
 route();
 db('readonly',s=>s.get('current')).then(b=>{if(b?.pages?.length)mySecret=b}).catch(()=>{}).finally(()=>openBook(lastBook));
