@@ -85,7 +85,7 @@ h1 mark{background:var(--mark);color:var(--on-mark);padding:0 .12em;border-radiu
 .pager input{width:5rem;text-align:center;background:var(--sheet);border:1.5px solid var(--line);border-radius:.6rem;padding:.35rem}
 aside{background:var(--sheet);border-radius:1.25rem;padding:1.25rem;position:sticky;top:1rem;max-height:calc(100vh - 2rem);overflow:auto}
 aside h2{font-size:1rem;margin-bottom:.5rem}
-aside li{list-style:none;display:flex;justify-content:space-between;gap:.5rem;padding:.45rem 0;border-bottom:1px solid var(--line);font-size:.92rem}
+aside li{direction:ltr;text-align:left;list-style:none;justify-content:flex-start!important;display:flex;justify-content:space-between;gap:.5rem;padding:.45rem 0;border-bottom:1px solid var(--line);font-size:.92rem}
 aside p{color:var(--soft);font-size:.9rem}
 @media(max-width:62rem){aside{display:none}}
 .drop{border:2px dashed var(--blue);border-radius:1.25rem;padding:1.5rem;margin-bottom:1.25rem;display:flex;gap:1rem;flex-wrap:wrap;align-items:center;justify-content:space-between}
@@ -137,6 +137,13 @@ details.eg summary{cursor:pointer;font-weight:600;padding:.25rem 0}
 details.eg p{font-size:1.1rem}
 details.eg form{display:flex;gap:.4rem;margin-top:.4rem}
 details.eg input{flex:1;min-width:0;background:var(--ground);border:1.5px solid var(--line);border-radius:.6rem;padding:.35rem .6rem}
+.sp{display:inline-grid;place-items:center;width:1.7rem;height:1.7rem;margin:0 .25rem;vertical-align:middle;border-radius:50%;color:var(--soft);box-shadow:inset 0 0 0 1.5px var(--line);font-size:.8rem;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.sp:hover{background:var(--line);color:var(--ink)}
+.s.reading{background:color-mix(in srgb,var(--mark) 45%,transparent);color:var(--ink);border-radius:.2em}
+:root[data-theme="dark"] .s.reading{background:color-mix(in srgb,var(--mark) 18%,transparent)}
+.quote{direction:ltr;text-align:left;font-family:var(--read);font-size:1.05rem;margin:.5rem 0;max-height:30vh;overflow:auto}
+.quote mark{background:var(--mark);color:var(--on-mark);border-radius:.2em}
+.meaning{font-size:1.15rem;margin:.5rem 0;border-top:1px solid var(--line);padding-top:.6rem}
 @media(max-width:30rem){header{display:grid;grid-template-columns:1fr auto}nav{grid-row:2;grid-column:1/-1}#theme{grid-row:1;grid-column:2}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -189,6 +196,7 @@ details.eg input{flex:1;min-width:0;background:var(--ground);border:1.5px solid 
       </div>
       <input type="file" id="file" accept=".pdf,.txt,application/pdf,text/plain" hidden>
     </div>
+    <p class="note" style="margin-bottom:.5rem">السماعة بعد كل جملة: ضغطة تسمّعك، وضغطتين تجيب معناها. أو حدّد أي جزء من الكلام.</p>
     <div class="bar">
       <span class="grow" id="bookName"></span>
       <button class="btn ghost" id="boxes" aria-pressed="false">مربعات حوالين الكلمات</button>
@@ -234,7 +242,9 @@ const icon=n=>{const s=document.createElementNS('http://www.w3.org/2000/svg','sv
 const iconBtn=(n,label,fn)=>{const b=el('button',{className:'icon',title:label,onclick:fn},icon(n));b.setAttribute('aria-label',label);return b};
 let toastTimer;
 function toast(msg){$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3200)}
-function say(w,rate=.85){if(!window.speechSynthesis)return toast('المتصفح ده مش بينطق');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(w);u.lang='en-US';u.rate=rate;speechSynthesis.speak(u)}
+function say(w,rate=.85,done){if(!window.speechSynthesis)return toast('المتصفح ده مش بينطق');speechSynthesis.cancel();
+  const parts=w.match(/.{1,180}(?:[,;:.!?]|\s|$)|.{1,180}/g)||[w];
+  parts.forEach((part,i)=>{const u=new SpeechSynthesisUtterance(part);u.lang='en-US';u.rate=rate;if(done&&i===parts.length-1)u.onend=u.onerror=done;speechSynthesis.speak(u)})}
 
 /* Meanings: free dictionary (English) + MyMemory (Arabic) */
 const cache={};
@@ -359,9 +369,70 @@ function refresh(){
   $('recent').replaceChildren(...(words.length?words.slice(0,12).map(w=>el('li',{},el('b',{className:'en',textContent:w.en}))):[el('p',{textContent:'اضغط على أي كلمة في الصفحة واحفظها، وهتظهر هنا.'})]));
 }
 
+/* Sentence / selection translation (the free service takes ~500 characters at a time) */
+const translated={};
+async function translate(text){
+  if(translated[text])return translated[text];
+  const parts=text.match(/.{1,450}(?:\s|$)|.{1,450}/g)||[],out=[];
+  for(const part of parts){const t=await arabic(part.trim());if(!t)return '';out.push(t)}
+  return translated[text]=out.join(' ');
+}
+function meaningBox(text){
+  const box=el('p',{className:'meaning',textContent:'بترجم…'});
+  translate(text).then(t=>{box.textContent=t||'مقدرتش أترجم دلوقتي. اتأكد من النت وجرّب تاني.';if(!$('card').hidden&&openAnchor)place(openAnchor)});
+  return box;
+}
+let openAnchor=null;
+function openPassage(text,anchor){
+  closeCard();openAnchor=anchor;
+  const c=$('card');
+  c.replaceChildren(
+    el('div',{className:'top'},el('b',{textContent:'معنى الكلام ده'}),iconBtn('x','اقفل',closeCard)),
+    el('p',{className:'quote',textContent:text}),
+    el('div',{className:'say'},el('button',{type:'button',onclick:()=>say(text)},icon('sound'),'Listen'),el('button',{type:'button',onclick:()=>say(text,.55)},'Slow')),
+    meaningBox(text),
+    el('p',{className:'note',textContent:'ترجمة آلية بالعربي.'}));
+  c.hidden=false;place(anchor);
+}
+function inSentence(span){
+  const sentence=span.closest('.s');if(!sentence)return null;
+  const text=sentence.textContent.trim(),box=el('details',{className:'eg'},el('summary',{textContent:'معناها في الجملة دي'}));
+  const quote=el('p',{className:'quote'});
+  sentence.childNodes.forEach(n=>quote.append(n===span?el('mark',{textContent:n.textContent}):n.textContent));
+  box.append(quote);
+  box.ontoggle=()=>{if(box.open&&!box.querySelector('.meaning'))box.append(meaningBox(text),el('p',{className:'note',textContent:'ده معنى الجملة كلها، ومنه تفهم الكلمة جاية بأي معنى.'}));if(openAnchor)place(openAnchor)};
+  return box;
+}
+
+let lastTap={btn:null,at:0};
+function tapSpeaker(btn){
+  const sentence=btn.previousElementSibling,text=sentence.textContent.trim(),now=Date.now();
+  if(lastTap.btn===btn&&now-lastTap.at<500){lastTap={btn:null,at:0};openPassage(text,btn);return}
+  lastTap={btn,at:now};
+  closeCard();
+  document.querySelectorAll('.s.reading').forEach(s=>s.classList.remove('reading'));
+  sentence.classList.add('reading');
+  say(text,.85,()=>sentence.classList.remove('reading'));
+}
+
+let selTimer,pressing=false;
+function checkSelection(){
+  const sel=getSelection();
+  if(!sel||sel.isCollapsed||!sel.rangeCount)return;
+  const range=sel.getRangeAt(0);
+  if(!$('page').contains(range.commonAncestorContainer))return;
+  const copy=range.cloneContents();copy.querySelectorAll('.sp').forEach(b=>b.remove());
+  copy.querySelectorAll('p').forEach(p=>p.append(' '));
+  const text=copy.textContent.replace(/\s+/g,' ').trim();
+  if(text.split(' ').length<2)return;
+  const rect=range.getBoundingClientRect();
+  openPassage(text.slice(0,1500),{getBoundingClientRect:()=>rect,scrollIntoView(){}});
+}
+const queueSelection=ms=>{clearTimeout(selTimer);selTimer=setTimeout(()=>{if(!pressing)checkSelection()},ms)};
+
 /* Word card */
 let openSpan=null, ticket=0;
-function closeCard(){opened.clear();$('card').hidden=true;openSpan?.classList.remove('open');openSpan=null;ticket++}
+function closeCard(){opened.clear();openAnchor=null;$('card').hidden=true;openSpan?.classList.remove('open');openSpan=null;ticket++}
 function place(span){
   const c=$('card');c.style.top=c.style.left='';
   if(!matchMedia('(min-width:44rem)').matches){span.scrollIntoView({block:'nearest'});return}
@@ -372,7 +443,7 @@ function place(span){
 async function openCard(span){
   closeCard();
   const word=norm(span.textContent); if(!word)return;
-  openSpan=span;span.classList.add('open');
+  openSpan=openAnchor=span;span.classList.add('open');
   const mine=++ticket,c=$('card');
   const draw=(info,loading)=>{
     const saved=find(word);
@@ -384,6 +455,8 @@ async function openCard(span){
       if(info.ex)kids.push(el('p',{className:'def',textContent:'“'+info.ex+'”'}));
       if(!info.def)kids.push(el('p',{className:'note',textContent:'مقدرتش أجيب الشرح الإنجليزي. اتأكد من النت وجرّب تاني.'}));
     }
+    const context=inSentence(span);
+    if(context){context.open=!!c.querySelector('details.context[open]');context.classList.add('context');kids.push(context)}
     if(!loading)kids.push(egBlock(word,info));
     const save=el('button',{className:'btn',textContent:saved?'شيلها من كلماتي':'احفظ الكلمة',disabled:loading&&!saved,onclick:()=>{
       if(saved)removeWord(word);else{addWord(word,info);toast('اتحفظت في كلماتي')}
@@ -408,9 +481,19 @@ function renderPage(){
   pageNo=Math.min(Math.max(0,pageNo),book.pages.length-1);
   $('page').replaceChildren(...book.pages[pageNo].map(text=>{
     const p=el('p',{dir:'auto'});
-    text.split(TOKEN).forEach((part,i)=>{
-      if(i%2){const s=el('span',{className:'w',textContent:part,tabIndex:0});s.setAttribute('role','button');p.append(s)}
-      else if(part)p.append(part);
+    text.split(/(?<=[.!?]["”'’)]?)\s+(?=["“'‘(]?[A-Z])/).forEach((sentence,n)=>{
+      const s=el('span',{className:'s'});
+      sentence.split(TOKEN).forEach((part,i)=>{
+        if(i%2){const w=el('span',{className:'w',textContent:part,tabIndex:0});w.setAttribute('role','button');s.append(w)}
+        else if(part)s.append(part);
+      });
+      if(n)p.append(' ');
+      p.append(s);
+      if(/[A-Za-z]{2}/.test(sentence)&&/\s/.test(sentence.trim())){
+        const btn=el('button',{type:'button',className:'sp',title:'ضغطة: اسمع · ضغطتين: المعنى'},icon('sound'));
+        btn.setAttribute('aria-label','اسمع الجملة، واضغط مرتين للمعنى');
+        p.append(btn);
+      }
     });
     return p;
   }));
@@ -522,9 +605,17 @@ function route(){
   closeCard();scrollTo(0,0);
 }
 addEventListener('hashchange',route);
-$('page').onclick=e=>{if(e.target.classList.contains('w'))openCard(e.target)};
+$('page').onclick=e=>{
+  const btn=e.target.closest('.sp');
+  if(btn)return tapSpeaker(btn);
+  if(e.target.classList.contains('w')&&getSelection().toString().trim().split(/\s+/).length<2)openCard(e.target);
+};
+$('page').addEventListener('pointerdown',e=>{if(!e.target.closest('.sp'))pressing=true});
+addEventListener('pointerup',()=>{pressing=false;queueSelection(250)});
+addEventListener('pointercancel',()=>{pressing=false;queueSelection(900)});
+document.addEventListener('selectionchange',()=>{if(!pressing)queueSelection(900)});
 $('page').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('w')){e.preventDefault();openCard(e.target)}};
-document.addEventListener('click',e=>{if(!$('card').hidden&&!e.composedPath().some(n=>n===$('card')||n.classList?.contains('w')))closeCard()});
+document.addEventListener('click',e=>{if(!$('card').hidden&&getSelection().isCollapsed&&!e.composedPath().some(n=>n===$('card')||n.classList?.contains('w')||n.classList?.contains('sp')))closeCard()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeCard()});
 $('prev').onclick=()=>go(pageNo-1);
 $('next').onclick=()=>go(pageNo+1);
