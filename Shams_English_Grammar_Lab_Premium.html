@@ -475,6 +475,39 @@ button.ghost:hover{background:var(--glass);box-shadow:none}
 @media (max-width:860px){.mk-pick{max-height:200px}.mk-foot #mkCount{flex:1 1 100%}.mk-foot button.primary{flex:1 1 100%;justify-content:center}.topbar{background:var(--bg)}}
 button{white-space:nowrap}
 </style>
+<!-- Reading Room look: same palette as book.html -->
+<script>try{var t=JSON.parse(localStorage.getItem('shamsBookTheme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<style id="reading-room">
+:root{--bg:#f3f5ff;--card:#ffffff;--soft:#e9ecfd;--line:#d9ddf5;--text:#141641;--muted:#4a4d78;--ink:#141641;--sun:#d8ff3e;--sun-soft:#efffb0;--sun-ink:#2f2bd6;--accent:#2f2bd6;--blue:#2f2bd6;--glass:#ffffff;--glass-edge:#d9ddf5;--glass-hi:transparent;--card-glass:#ffffff;--shadow:0 18px 40px -22px rgba(25,22,110,.35);--r-lg:20px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0e2b;--card:#151740;--soft:#1f2252;--line:#2c2f66;--text:#eceeff;--muted:#b3b6e0;--ink:#eceeff;--sun:#d8ff3e;--sun-soft:#2b3320;--sun-ink:#d8ff3e;--accent:#d8ff3e;--blue:#3d39e8;--glass:#151740;--glass-edge:#2c2f66;--glass-hi:transparent;--card-glass:#151740;--shadow:0 18px 40px -22px rgba(0,0,0,.7)}}
+:root[data-theme="dark"]{--bg:#0d0e2b;--card:#151740;--soft:#1f2252;--line:#2c2f66;--text:#eceeff;--muted:#b3b6e0;--ink:#eceeff;--sun:#d8ff3e;--sun-soft:#2b3320;--sun-ink:#d8ff3e;--accent:#d8ff3e;--blue:#3d39e8;--glass:#151740;--glass-edge:#2c2f66;--glass-hi:transparent;--card-glass:#151740;--shadow:0 18px 40px -22px rgba(0,0,0,.7)}
+@media screen{
+body{background:var(--bg)}
+::selection{background:#d8ff3e;color:#141641}
+:focus-visible,.door:focus-visible,.lesson-tile:focus-visible,.mk-toggle:focus-visible{outline-color:var(--accent)}
+.logo{background:var(--blue);-webkit-mask:none;mask:none;box-shadow:inset 0 0 0 11px var(--blue),inset 0 0 0 18px #d8ff3e}
+button:hover{border-color:var(--accent);box-shadow:none}
+button.primary,button.sun,button.primary:hover,button.sun:hover,.next-up button,.lib-filter button.on,.bd-tabs button.on{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:none}
+button.primary:hover,button.sun:hover,.next-up button:hover{filter:brightness(1.15)}
+input:focus,textarea:focus,select:focus,.qa-bar:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.tabs button.on{background:var(--ink);color:var(--bg);box-shadow:none}
+.tabs .badge,.ck.on,.mk-ic,.mk-item.on .mk-n,.home-steps b{background:#d8ff3e;color:#141641;box-shadow:none}
+.next-up{background:var(--blue);color:#fff;border-color:var(--blue)}
+.next-up b,.next-up small{color:#fff}.next-up .n{color:#d8ff3e}
+.next-up button{background:#d8ff3e;color:#141641;border-color:#d8ff3e}
+.confusion-hero{background:var(--card)}
+.confusion-hero h2,.timeline span{color:var(--accent)}
+.timeline span{border-top-color:var(--accent)}
+.sun-ring .fill{stroke:var(--accent)}
+.progressline span,.bd-progress span,.crumb .steps i.c{background:var(--accent)}
+.sun-rays{display:none}
+.door:hover,.lesson-tile:hover{border-color:var(--accent);box-shadow:var(--shadow)}
+.formula,.diff-line{border-inline-start:0}
+#voicePanel input[type=range]{accent-color:var(--accent)}
+.room-link{text-decoration:none;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:#d8ff3e;color:#141641;font-weight:600;font-size:14px;white-space:nowrap}
+}
+@media print{.room-link{display:none}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -503,7 +536,7 @@ button{white-space:nowrap}
   <button data-tab="words" onclick="showBoard()"><svg class="ico" aria-hidden="true"><use href="#i-words"/></svg><span>My words</span></button>
   <button data-tab="review" onclick="showReviewDashboard()"><svg class="ico" aria-hidden="true"><use href="#i-review"/></svg><span>Review</span><i class="badge" id="dueBadge" aria-label="reviews due"></i></button>
  </nav>
- <div class="head-tools"><button class="ghost icon-btn" id="voiceBtn" onclick="toggleVoicePanel()" aria-label="Voice settings" title="Voice settings"><svg class="ico" aria-hidden="true"><use href="#i-voice"/></svg></button></div>
+ <div class="head-tools"><a class="room-link" href="book.html" dir="rtl">الكتاب وكلماتي</a><button class="ghost icon-btn" id="voiceBtn" onclick="toggleVoicePanel()" aria-label="Voice settings" title="Voice settings"><svg class="ico" aria-hidden="true"><use href="#i-voice"/></svg></button></div>
 </div></header>
 <div class="legacy" aria-hidden="true"><div id="nav"></div><span id="pct"></span><span id="count"></span><span id="bar"></span><span id="savedSide"></span></div>
 <main id="app"></main>
