@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>100 Useful Words · Shams</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Literata:opsz,wght@7..72,400;7..72,600&family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ground:#f3f5ff;--sheet:#fff;--ink:#141641;--soft:#4a4d78;--line:#d9ddf5;--blue:#2f2bd6;--mark:#d8ff3e;--ui:'Readex Pro',system-ui,sans-serif;--display:'Bricolage Grotesque','Readex Pro',sans-serif;--read:'Literata',Georgia,serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--ground);color:var(--ink);font-family:var(--ui);line-height:1.6}
+.top{max-width:60rem;margin:auto;padding:1rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.top a.brand{font-family:var(--display);font-weight:800;text-decoration:none;color:inherit;margin-inline-end:auto;direction:ltr}
+button,.btn{font:inherit;cursor:pointer;border:0;border-radius:99px;padding:.55rem 1.1rem;min-height:2.6rem;background:var(--blue);color:#fff;text-decoration:none;display:inline-flex;align-items:center}
+button.ghost,.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+button[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+main{max-width:60rem;margin:auto;padding:0 1rem 4rem}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(2rem,6vw,3.6rem);line-height:1.05;letter-spacing:-.03em;direction:ltr;text-align:right}
+h1 mark{background:var(--mark);padding:0 .12em;border-radius:.12em}
+.lead{color:var(--soft);margin:.8rem 0 1.2rem;max-width:40rem}
+.sheet{background:var(--sheet);border-radius:1rem;padding:1rem;overflow-x:auto}
+table{width:100%;border-collapse:collapse;direction:ltr;text-align:left;font-size:.95rem}
+th{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);padding:.4rem .5rem;border-bottom:2px solid var(--ink)}
+td{padding:.5rem;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{color:var(--soft);width:2rem}
+td.w b{font-family:var(--display);font-size:1.05rem}
+td.w i{display:block;font-style:normal;font-size:.8rem;color:var(--soft)}
+td.ex{font-family:var(--read);font-size:.9rem}
+td.ar{direction:rtl;text-align:right;white-space:nowrap}
+td.ck{width:1.6rem}
+.box{display:inline-block;width:1rem;height:1rem;border:1.5px solid var(--ink);border-radius:.2rem}
+.hide-ar .ar{display:none}
+.hide-ex .ex{display:none}
+.foot{color:var(--soft);font-size:.85rem;margin-top:.8rem}
+#toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--ground);padding:.6rem 1.1rem;border-radius:99px}
+.pr-head{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff;font-size:10pt}
+  .top,.lead,.foot,h1,#toast{display:none!important}
+  main{padding:0;max-width:none}
+  .sheet{padding:0;border-radius:0;overflow:visible}
+  .pr-head{display:block;font-family:var(--display);font-weight:800;font-size:15pt;margin-bottom:4mm;direction:ltr}
+  .pr-head small{font-family:var(--ui);font-weight:400;font-size:9pt;color:#555;margin-inline-start:8px}
+  tr{break-inside:avoid}
+  td{padding:1.6mm 1.5mm}
+  td.w b{font-size:10.5pt}
+  td.ex{font-size:9pt}
+  thead{display:table-header-group}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="brand" href="book.html">Shams Reading Room</a>
+  <button class="ghost" id="ar" aria-pressed="true">العربي</button>
+  <button class="ghost" id="ex" aria-pressed="true">الأمثلة</button>
+  <button class="ghost" id="add">ضيفهم لكلماتي</button>
+  <button id="print">اطبع</button>
+</div>
+<main>
+  <h1>100 words.<br><mark>Say them.</mark></h1>
+  <p class="lead">100 كلمة شائعة جدًا في الكلام، لمستوى B1+ لـ B2. مفيهاش ولا كلمة من ملف Ali Yousry. اختار تظهر العربي والأمثلة ولا لأ، واضغط "اطبع" وهتطلع على ورق A4 بنفس الجدول.</p>
+  <div class="sheet" id="sheet">
+    <div class="pr-head">100 Useful Words <small>B1+ → B2 · Shams</small></div>
+    <table><thead><tr><th></th><th>#</th><th>Word</th><th>Meaning</th><th class="ex">Example</th><th class="ar" style="text-align:right">بالعربي</th></tr></thead><tbody id="rows"></tbody></table>
+  </div>
+  <p class="foot">المعاني والأمثلة مكتوبة بإنجليزي بسيط. "ضيفهم لكلماتي" بيحطهم في قايمة كلماتك في الموقع (اللي موجود منهم قبل كده مابيتكررش).</p>
+</main>
+<div id="toast" role="status" hidden></div>
+<script>
+const WORDS=[{"w":"achieve","pos":"verb","m":"to succeed in doing or getting something after effort","ex":"She worked hard to achieve her goal.","ar":"يحقق"},{"w":"afford","pos":"verb","m":"to have enough money or time to do something","ex":"We can't afford a new car right now.","ar":"يقدر ماديًا"},{"w":"aware","pos":"adjective","m":"knowing that something exists or is happening","ex":"Are you aware of the problem?","ar":"واعي / عارف"},{"w":"benefit","pos":"noun","m":"a good result or advantage from something","ex":"Exercise has many health benefits.","ar":"فايدة"},{"w":"challenge","pos":"noun","m":"something difficult that tests your ability","ex":"Learning a language is a big challenge.","ar":"تحدي"},{"w":"cope","pos":"verb","m":"to deal with a difficult situation successfully","ex":"He couldn't cope with the stress.","ar":"يتعامل ويتحمل"},{"w":"convince","pos":"verb","m":"to make someone believe something is true","ex":"I couldn't convince him to stay.","ar":"يقنع"},{"w":"crucial","pos":"adjective","m":"extremely important","ex":"Sleep is crucial for good health.","ar":"حاسم"},{"w":"decline","pos":"verb","m":"to become less in amount or quality; to politely refuse","ex":"Sales declined last year.","ar":"يقل / يرفض بأدب"},{"w":"demand","pos":"noun","m":"the need or wish of people to buy something","ex":"There is high demand for online courses.","ar":"طلب"},{"w":"depend","pos":"verb","m":"to be decided by something else","ex":"It depends on the weather.","ar":"يعتمد على"},{"w":"deserve","pos":"verb","m":"to have earned something because of what you did","ex":"You deserve a break.","ar":"يستحق"},{"w":"determine","pos":"verb","m":"to find out or decide something exactly","ex":"Tests will determine the cause.","ar":"يحدد"},{"w":"disagree","pos":"verb","m":"to have a different opinion","ex":"I disagree with your idea.","ar":"يختلف في الرأي"},{"w":"discuss","pos":"verb","m":"to talk about something with someone","ex":"Let's discuss the plan tomorrow.","ar":"يناقش"},{"w":"efficient","pos":"adjective","m":"working well without wasting time or energy","ex":"This is a more efficient way to work.","ar":"كفء"},{"w":"effort","pos":"noun","m":"physical or mental work to do something","ex":"He put a lot of effort into the project.","ar":"مجهود"},{"w":"emphasize","pos":"verb","m":"to show that something is especially important","ex":"The teacher emphasized the need to practise.","ar":"يشدد على"},{"w":"enable","pos":"verb","m":"to make it possible for someone to do something","ex":"This app enables you to learn faster.","ar":"يمكّن"},{"w":"ensure","pos":"verb","m":"to make certain that something happens","ex":"Please ensure the door is locked.","ar":"يتأكد ويضمن"},{"w":"estimate","pos":"verb","m":"to guess an amount or value","ex":"I estimate it will take two hours.","ar":"يقدّر"},{"w":"evidence","pos":"noun","m":"facts or signs that show something is true","ex":"There is no evidence that he lied.","ar":"دليل"},{"w":"expand","pos":"verb","m":"to become bigger or make something bigger","ex":"The company plans to expand abroad.","ar":"يتوسع"},{"w":"expose","pos":"verb","m":"to show something that was hidden","ex":"The report exposed serious mistakes.","ar":"يكشف"},{"w":"fair","pos":"adjective","m":"treating people equally and reasonably","ex":"It's not fair to blame her.","ar":"عادل"},{"w":"flexible","pos":"adjective","m":"able to change easily","ex":"I have flexible working hours.","ar":"مرن"},{"w":"focus","pos":"verb","m":"to give your attention to one thing","ex":"Try to focus on one task at a time.","ar":"يركز"},{"w":"gain","pos":"verb","m":"to get something useful over time","ex":"She gained a lot of experience.","ar":"يكسب"},{"w":"generate","pos":"verb","m":"to produce or create something","ex":"The project generated new jobs.","ar":"يولّد وينتج"},{"w":"genuine","pos":"adjective","m":"real and sincere, not fake","ex":"He showed genuine interest.","ar":"حقيقي وصادق"},{"w":"handle","pos":"verb","m":"to deal with a person, problem or task","ex":"She handled the complaint well.","ar":"يتعامل مع"},{"w":"impact","pos":"noun","m":"a strong effect on someone or something","ex":"Social media has a big impact on teenagers.","ar":"تأثير"},{"w":"improve","pos":"verb","m":"to become better or make something better","ex":"My English has improved a lot.","ar":"يتحسن / يحسّن"},{"w":"indicate","pos":"verb","m":"to show or point to something","ex":"Results indicate a small increase.","ar":"يشير إلى"},{"w":"influence","pos":"noun","m":"the power to affect how someone thinks or acts","ex":"Parents have a strong influence on children.","ar":"تأثير"},{"w":"insist","pos":"verb","m":"to say firmly that something must happen","ex":"He insisted on paying for dinner.","ar":"يصر"},{"w":"involve","pos":"verb","m":"to include something as a necessary part","ex":"The job involves travelling a lot.","ar":"يتضمن / يشرك"},{"w":"issue","pos":"noun","m":"a problem or an important subject to discuss","ex":"We need to solve this issue quickly.","ar":"مشكلة / قضية"},{"w":"justify","pos":"verb","m":"to show or prove that something is reasonable","ex":"How can you justify this price?","ar":"يبرر"},{"w":"maintain","pos":"verb","m":"to keep something in good condition or at the same level","ex":"It's hard to maintain a healthy diet.","ar":"يحافظ على"},{"w":"major","pos":"adjective","m":"very large or important","ex":"There was a major change in the plan.","ar":"كبير ومهم"},{"w":"manage","pos":"verb","m":"to succeed in doing something difficult; to be in charge of","ex":"I managed to finish on time.","ar":"ينجح في / يدير"},{"w":"mention","pos":"verb","m":"to say something briefly","ex":"He didn't mention the price.","ar":"يذكر"},{"w":"negotiate","pos":"verb","m":"to discuss something to reach an agreement","ex":"They negotiated a better salary.","ar":"يتفاوض"},{"w":"obvious","pos":"adjective","m":"easy to see or understand","ex":"The answer was obvious.","ar":"واضح"},{"w":"occur","pos":"verb","m":"to happen","ex":"The accident occurred at night.","ar":"يحدث"},{"w":"option","pos":"noun","m":"a choice you can make","ex":"We have two options.","ar":"اختيار"},{"w":"outcome","pos":"noun","m":"the final result of something","ex":"We're happy with the outcome.","ar":"نتيجة"},{"w":"overcome","pos":"verb","m":"to succeed in dealing with a problem","ex":"She overcame her fear of speaking.","ar":"يتغلب على"},{"w":"particular","pos":"adjective","m":"special, or one specific thing","ex":"Is there a particular reason?","ar":"معين / خاص"},{"w":"perspective","pos":"noun","m":"a way of thinking about something","ex":"Try to see it from her perspective.","ar":"وجهة نظر"},{"w":"pressure","pos":"noun","m":"the feeling of being forced to do something or worried","ex":"He works well under pressure.","ar":"ضغط"},{"w":"priority","pos":"noun","m":"something more important than other things","ex":"Safety is our top priority.","ar":"أولوية"},{"w":"process","pos":"noun","m":"a series of steps to get a result","ex":"The application process takes a week.","ar":"عملية / خطوات"},{"w":"promote","pos":"verb","m":"to support something or help it grow; to move to a higher job","ex":"She was promoted to manager.","ar":"يروّج / يرقّي"},{"w":"propose","pos":"verb","m":"to suggest a plan or idea","ex":"I propose we meet on Monday.","ar":"يقترح"},{"w":"provide","pos":"verb","m":"to give or supply something","ex":"The hotel provides free breakfast.","ar":"يوفر"},{"w":"rely","pos":"verb","m":"to depend on someone or something","ex":"You can rely on me.","ar":"يعتمد على"},{"w":"reluctant","pos":"adjective","m":"not wanting to do something","ex":"He was reluctant to ask for help.","ar":"متردد وغير راغب"},{"w":"require","pos":"verb","m":"to need something or make it necessary","ex":"This job requires experience.","ar":"يتطلب"},{"w":"resolve","pos":"verb","m":"to find a solution to a problem","ex":"They resolved the problem quickly.","ar":"يحل"},{"w":"resource","pos":"noun","m":"something useful you can use, like money or materials","ex":"We have limited resources.","ar":"مورد"},{"w":"respond","pos":"verb","m":"to answer or react","ex":"He didn't respond to my message.","ar":"يرد"},{"w":"responsible","pos":"adjective","m":"in charge of something, or to blame for it","ex":"Who is responsible for this?","ar":"مسؤول"},{"w":"reveal","pos":"verb","m":"to make something known","ex":"She refused to reveal her secret.","ar":"يكشف"},{"w":"risk","pos":"noun","m":"the chance that something bad will happen","ex":"It's a risk, but it may pay off.","ar":"مخاطرة"},{"w":"significant","pos":"adjective","m":"large or important enough to notice","ex":"There was a significant improvement.","ar":"ملحوظ ومهم"},{"w":"similar","pos":"adjective","m":"almost the same, but not exactly","ex":"Our phones are very similar.","ar":"مشابه"},{"w":"source","pos":"noun","m":"the place something comes from","ex":"What's your source of information?","ar":"مصدر"},{"w":"stable","pos":"adjective","m":"steady and not likely to change","ex":"The economy is stable.","ar":"مستقر"},{"w":"struggle","pos":"verb","m":"to try very hard to do something difficult","ex":"He struggled to find a job.","ar":"يكافح"},{"w":"suggest","pos":"verb","m":"to offer an idea or plan for someone to consider","ex":"I suggest we take a taxi.","ar":"يقترح"},{"w":"support","pos":"verb","m":"to help or agree with someone","ex":"My family supports my decision.","ar":"يدعم"},{"w":"suitable","pos":"adjective","m":"right for a particular purpose or person","ex":"Is this film suitable for children?","ar":"مناسب"},{"w":"sufficient","pos":"adjective","m":"as much as you need","ex":"We have sufficient time.","ar":"كافي"},{"w":"tend","pos":"verb","m":"to usually do something","ex":"I tend to wake up early.","ar":"يميل إلى / عادةً"},{"w":"tough","pos":"adjective","m":"difficult, or strong enough to deal with problems","ex":"It was a tough decision.","ar":"صعب / قوي"},{"w":"trend","pos":"noun","m":"a general change or direction over time","ex":"There is a trend towards working from home.","ar":"اتجاه رائج"},{"w":"typical","pos":"adjective","m":"having the usual qualities of a type of person or thing","ex":"It was a typical Monday.","ar":"معتاد"},{"w":"urgent","pos":"adjective","m":"needing action immediately","ex":"This message is urgent.","ar":"عاجل"},{"w":"valid","pos":"adjective","m":"acceptable, reasonable or legal","ex":"That's a valid point.","ar":"صالح / وجيه"},{"w":"vary","pos":"verb","m":"to be different in different situations","ex":"Prices vary from shop to shop.","ar":"يختلف ويتفاوت"},{"w":"willing","pos":"adjective","m":"ready and happy to do something","ex":"Are you willing to help?","ar":"مستعد"},{"w":"acknowledge","pos":"verb","m":"to accept that something is true or exists","ex":"He acknowledged his mistake.","ar":"يعترف بـ"},{"w":"approach","pos":"noun","m":"a way of dealing with something","ex":"We need a new approach.","ar":"أسلوب / طريقة"},{"w":"assume","pos":"verb","m":"to think something is true without proof","ex":"I assumed you knew.","ar":"يفترض"},{"w":"avoid","pos":"verb","m":"to stay away from something or stop it happening","ex":"I try to avoid sugar.","ar":"يتجنب"},{"w":"aspect","pos":"noun","m":"one part of a situation or subject","ex":"Cost is an important aspect.","ar":"جانب"},{"w":"available","pos":"adjective","m":"able to be used, bought or met","ex":"Is the manager available today?","ar":"متاح"},{"w":"concern","pos":"noun","m":"a worry, or something that matters to you","ex":"My main concern is safety.","ar":"قلق / اهتمام"},{"w":"consider","pos":"verb","m":"to think carefully about something","ex":"Have you considered moving abroad?","ar":"يفكر في / يعتبر"},{"w":"consequence","pos":"noun","m":"a result of something, often a bad one","ex":"Every action has a consequence.","ar":"عاقبة"},{"w":"contribute","pos":"verb","m":"to give something to help achieve a result","ex":"Everyone contributed to the project.","ar":"يساهم"},{"w":"convenient","pos":"adjective","m":"easy to use or suitable for your needs","ex":"Is Friday convenient for you?","ar":"مريح ومناسب"},{"w":"deliver","pos":"verb","m":"to take something to a person or place; to do what you promised","ex":"We deliver within two days.","ar":"يوصّل / ينفذ"},{"w":"distinguish","pos":"verb","m":"to see or show the difference between things","ex":"Can you distinguish between the two?","ar":"يميّز"},{"w":"enhance","pos":"verb","m":"to make something better","ex":"Good lighting enhances the room.","ar":"يحسّن ويعزز"},{"w":"entire","pos":"adjective","m":"whole, with nothing left out","ex":"I spent the entire day reading.","ar":"كامل"},{"w":"eventually","pos":"adverb","m":"after a long time or a lot of effort","ex":"We eventually found the house.","ar":"في النهاية"},{"w":"apparently","pos":"adverb","m":"according to what people say, or as it seems","ex":"Apparently, the shop is closed today.","ar":"على ما يبدو"}];
+const $=id=>document.getElementById(id);
+$('rows').append(...WORDS.map((x,i)=>{
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td class="ck"><span class="box"></span></td><td class="n">${i+1}</td><td class="w"><b></b><i></i></td><td class="m"></td><td class="ex"></td><td class="ar"></td>`;
+  tr.querySelector('b').textContent=x.w;tr.querySelector('i').textContent=x.pos;
+  tr.querySelector('.m').textContent=x.m;tr.querySelector('.ex').textContent='“'+x.ex+'”';tr.querySelector('.ar').textContent=x.ar;
+  return tr}));
+function flip(btn,cls){const on=btn.getAttribute('aria-pressed')!=='true';btn.setAttribute('aria-pressed',on);$('sheet').classList.toggle(cls,!on)}
+$('ar').onclick=()=>flip($('ar'),'hide-ar');
+$('ex').onclick=()=>flip($('ex'),'hide-ex');
+$('print').onclick=()=>print();
+function toast(t){$('toast').textContent=t;$('toast').hidden=false;setTimeout(()=>$('toast').hidden=true,3500)}
+$('add').onclick=()=>{
+  try{
+    let list=JSON.parse(localStorage.getItem('englishBoardData')||'null');
+    if(!Array.isArray(list))list=[];
+    const have=new Set(list.map(x=>String(x?.en||'').toLowerCase()));let n=0;
+    for(const x of WORDS){
+      if(have.has(x.w))continue;
+      list.push({id:'v'+Date.now().toString(36)+n,type:'word',en:x.w,msa:x.ar,ar:'',def:x.m,pos:x.pos,ph:'',ex:x.ex,exs:[],reads:0});n++;
+    }
+    localStorage.setItem('englishBoardData',JSON.stringify(list));
+    localStorage.setItem('shamsLocalUpdated',Date.now());
+    toast(n?`اتضافت ${n} كلمة لكلماتي`:'كلهم موجودين عندك قبل كده');
+  }catch(e){toast('المتصفح رفض الحفظ')}
+};
+</script>
+</body>
+</html>
