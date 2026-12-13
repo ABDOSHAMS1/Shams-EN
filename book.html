@@ -85,7 +85,7 @@ h1 mark{background:var(--mark);color:var(--on-mark);padding:0 .12em;border-radiu
 .pager input{width:5rem;text-align:center;background:var(--sheet);border:1.5px solid var(--line);border-radius:.6rem;padding:.35rem}
 aside{background:var(--sheet);border-radius:1.25rem;padding:1.25rem;position:sticky;top:1rem;max-height:calc(100vh - 2rem);overflow:auto}
 aside h2{font-size:1rem;margin-bottom:.5rem}
-aside li{direction:ltr;text-align:left;list-style:none;justify-content:flex-start!important;display:flex;justify-content:space-between;gap:.5rem;padding:.45rem 0;border-bottom:1px solid var(--line);font-size:.92rem}
+aside li{flex-direction:column;gap:0!important;direction:ltr;text-align:left;list-style:none;justify-content:flex-start!important;display:flex;justify-content:space-between;gap:.5rem;padding:.45rem 0;border-bottom:1px solid var(--line);font-size:.92rem}
 aside p{color:var(--soft);font-size:.9rem}
 @media(max-width:62rem){aside{display:none}}
 .drop{border:2px dashed var(--blue);border-radius:1.25rem;padding:1.5rem;margin-bottom:1.25rem;display:flex;gap:1rem;flex-wrap:wrap;align-items:center;justify-content:space-between}
@@ -143,6 +143,10 @@ details.eg input{flex:1;min-width:0;background:var(--ground);border:1.5px solid 
 :root[data-theme="dark"] .s.reading{background:color-mix(in srgb,var(--mark) 18%,transparent)}
 .quote{direction:ltr;text-align:left;font-family:var(--read);font-size:1.05rem;margin:.5rem 0;max-height:30vh;overflow:auto}
 .quote mark{background:var(--mark);color:var(--on-mark);border-radius:.2em}
+.pos{display:inline-block;background:var(--mark);color:var(--on-mark);border-radius:.4rem;padding:0 .45rem;margin-inline-end:.4rem;font-size:.8rem;font-weight:600;font-family:var(--ui)}
+.inctx{border-top:1px solid var(--line);margin-top:.5rem;padding-top:.5rem}
+.inctx .quote{font-size:.95rem;max-height:6rem;margin:.25rem 0}
+aside li span{color:var(--soft);font-size:.85rem}
 .meaning{font-size:1.15rem;margin:.5rem 0;border-top:1px solid var(--line);padding-top:.6rem}
 @media(max-width:30rem){header{display:grid;grid-template-columns:1fr auto}nav{grid-row:2;grid-column:1/-1}#theme{grid-row:1;grid-column:2}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -261,13 +265,49 @@ function stems(w){
   if(/ing$/.test(w))s.push(w.slice(0,-3),w.slice(0,-3)+'e');
   return [...new Set(s)].filter(x=>x.length>1);
 }
+const entries={};
 async function english(w){
   for(const s of stems(w)){
     const d=await getJSON('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(s));
-    const m=d?.[0]?.meanings?.[0];
-    if(m?.definitions?.[0])return{base:s,ipa:d[0].phonetic||d[0].phonetics?.find(p=>p.text)?.text||'',pos:m.partOfSpeech||'',def:m.definitions[0].definition,example:m.definitions[0].example||''};
+    const ms=d?.[0]?.meanings;
+    if(ms?.[0]?.definitions?.[0]){
+      const m=ms[0],e=m.definitions[0];
+      entries[w]=ms;
+      return{base:s,ipa:d[0].phonetic||d[0].phonetics?.find(p=>p.text)?.text||'',pos:m.partOfSpeech||'',def:e.definition,example:e.example||''};
+    }
   }
   return null;
+}
+const TAG={noun:'n',verb:'v',adjective:'adj',adverb:'adv'};
+async function simpler(w,pos){
+  const d=await getJSON('https://api.datamuse.com/words?rel_syn='+encodeURIComponent(w)+'&md=fp&max=20');
+  if(!Array.isArray(d))return '';
+  const freq=x=>parseFloat((x.tags||[]).find(t=>t.startsWith('f:'))?.slice(2)||0);
+  const ok=d.filter(x=>/^[a-z]+$/.test(x.word)&&x.word!==w&&(!TAG[pos]||(x.tags||[]).includes(TAG[pos])||!(x.tags||[]).some(t=>['n','v','adj','adv'].includes(t))));
+  ok.sort((a,b)=>freq(b)-freq(a));
+  return ok.filter(x=>freq(x)>=5).slice(0,2).map(x=>x.word).join(' / ');
+}
+const STOP=new Set('that this with from have been were which their there about would could should into than then them they what when your also being other some only such more most very much each make made like over'.split(' '));
+function guessPos(w,prev){
+  if(/ly$/.test(w)&&w.length>4)return['adverb'];
+  if(/^(the|a|an|his|her|their|its|my|your|our|this|that|these|those|of|any|every|each|no|some)$/.test(prev))return['noun','adjective'];
+  if(/^(to|will|would|can|could|should|must|may|might|shall|do|does|did|not|never|always|just)$/.test(prev))return['verb'];
+  if(/^(is|are|was|were|be|been|being|am|very|more|most|so|too)$/.test(prev))return['adjective','verb','noun'];
+  return[];
+}
+/* best guess of which dictionary sense fits the sentence */
+function pickSense(word,sentence,prev){
+  const ms=entries[word];if(!ms)return null;
+  const pref=guessPos(word,prev),bag=new Set((sentence.toLowerCase().match(/[a-z]{4,}/g)||[]).filter(x=>!STOP.has(x)&&x!==word).map(x=>x.slice(0,5)));
+  let best=null;
+  for(const m of ms)for(const [i,d] of m.definitions.entries()){
+    const words=(d.definition.toLowerCase()+' '+(d.example||'').toLowerCase()).match(/[a-z]{4,}/g)||[];
+    let s=words.filter(x=>bag.has(x.slice(0,5))).length*2-i*.3;
+    const pi=pref.indexOf(m.partOfSpeech);
+    s+=pref.length?(pi<0?-3:2-pi*.5):0;
+    if(!best||s>best.s)best={s,pos:m.partOfSpeech,def:d.definition,ex:d.example||''};
+  }
+  return best;
 }
 async function arabic(w){
   const d=await getJSON('https://api.mymemory.translated.net/get?langpair=en|ar&q='+encodeURIComponent(w));
@@ -277,8 +317,9 @@ async function arabic(w){
 async function lookup(w){
   if(cache[w])return {...cache[w]};
   const [en,ar]=await Promise.all([english(w),arabic(w)]);
-  const r={msa:ar,ph:en?.ipa||'',pos:en?.pos||'',def:en?.def||'',ex:en?.example||''};
+  const r={msa:ar,ph:en?.ipa||'',pos:en?.pos||'',def:en?.def||'',ex:en?.example||'',syn:en?await simpler(en.base,en.pos):''};
   if(ar&&en)cache[w]={...r};
+  if(!entries[w]&&cache[w]){}
   return r;
 }
 
@@ -314,12 +355,18 @@ function soundRow(w,ipa){
   return row;
 }
 const opened=new Set();
-function egBlock(w,info){
+function egBlock(w,info,ctx){
   const item=find(w),text=item?.ar||info.ar||egOf(w);
-  const box=el('details',{className:'eg',open:opened.has(w)},el('summary',{textContent:'المعنى بالعربي'}));
+  const box=el('details',{className:'eg',open:opened.has(w)},el('summary',{textContent:'بالعربي'}));
   box.ontoggle=()=>box.open?opened.add(w):opened.delete(w);
   const msa=item?.msa||info.msa;
-  if(msa)box.append(el('p',{textContent:msa}),el('p',{className:'note',textContent:'ترجمة آلية، والمعنى ممكن يختلف حسب الجملة.'}));
+  if(msa)box.append(el('p',{className:'note',textContent:'معنى الكلمة:'}),el('p',{textContent:msa}));
+  if(ctx){
+    const slot=el('p',{textContent:'…'});
+    box.append(el('p',{className:'note',textContent:'معناها في الجملة دي:'}),slot,el('p',{className:'note',textContent:'ترجمة آلية، ممكن تغلط.'}));
+    let asked=false;const ask=()=>{if(asked||!box.open)return;asked=true;translate(ctx.def).then(t=>{slot.textContent=t||'مقدرتش أترجم دلوقتي.';if(openAnchor)place(openAnchor)})};
+    box.addEventListener('toggle',ask);if(box.open)ask();
+  }
   if(text)box.append(el('p',{className:'note',textContent:'بالمصري:'}),el('p',{textContent:text}));
   else{
     box.append(el('p',{className:'note',textContent:'لسه مفيش معنى مصري للكلمة دي. اكتبه بطريقتك:'}));
@@ -348,7 +395,7 @@ function readWords(){
   }
 }
 const newItem=(w,i={},known)=>({id:'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:norm(w).includes(' ')?'phrase':'word',en:norm(w),
-  msa:i.msa||'',ar:i.ar||egOf(norm(w)),def:i.def||'',pos:i.pos||'',ph:i.ph||'',ex:i.ex||'',exs:[],reads:known?5:0,_eg:1});
+  msa:i.msa||'',ar:i.ar||egOf(norm(w)),def:i.def||'',pos:i.pos||'',syn:i.syn||'',ph:i.ph||'',ex:i.ex||'',exs:[],reads:known?5:0,_eg:1});
 function saveWords(){
   if(!store.set(DATA,words))return false;
   store.set('shamsLocalUpdated',Date.now());return true;
@@ -366,7 +413,7 @@ function refresh(){
   $('count').textContent=words.length;
   $('wordState').textContent=words.length?`${words.length} محفوظة، منها ${fresh} لسه بتتذاكر. والمراجعة كمان هنا`:'لسه مفيش كلمات محفوظة';
   document.querySelectorAll('.w').forEach(s=>{const i=find(s.textContent),k=!!i&&i.reads>=5;s.classList.toggle('saved',!!i&&!k);s.classList.toggle('known',k)});
-  $('recent').replaceChildren(...(words.length?words.slice(0,12).map(w=>el('li',{},el('b',{className:'en',textContent:w.en}))):[el('p',{textContent:'اضغط على أي كلمة في الصفحة واحفظها، وهتظهر هنا.'})]));
+  $('recent').replaceChildren(...(words.length?words.slice(0,12).map(w=>el('li',{},el('b',{className:'en',textContent:w.en}),el('span',{className:'en',textContent:w.syn?'≈ '+w.syn:(w.def||'').split(/[;,(]/)[0].split(' ').slice(0,7).join(' ')}))):[el('p',{textContent:'اضغط على أي كلمة في الصفحة واحفظها، وهتظهر هنا.'})]));
 }
 
 /* Sentence / selection translation (the free service takes ~500 characters at a time) */
@@ -445,19 +492,24 @@ async function openCard(span){
   const word=norm(span.textContent); if(!word)return;
   openSpan=openAnchor=span;span.classList.add('open');
   const mine=++ticket,c=$('card');
+  const sentenceEl=span.closest('.s'),sentence=sentenceEl?sentenceEl.textContent.trim():'';
+  let ctx=null;
   const draw=(info,loading)=>{
     const saved=find(word);
     const head=el('div',{className:'top'},el('h3',{textContent:word}),iconBtn('x','اقفل',closeCard));
     const kids=[head,soundRow(word,info.ph)];
     if(loading)kids.push(el('p',{className:'note',textContent:'بجيب المعنى…'}));
     else{
-      if(info.def)kids.push(el('p',{className:'def'},el('i',{textContent:info.pos?info.pos+': ':''}),info.def));
-      if(info.ex)kids.push(el('p',{className:'def',textContent:'“'+info.ex+'”'}));
+      if(info.def)kids.push(el('p',{className:'def'},el('span',{className:'pos',textContent:info.pos||'meaning'}),info.def));
+      if(info.syn)kids.push(el('p',{className:'def'},el('i',{textContent:'Simpler: '}),info.syn));
+      if(ctx){
+        const q=el('p',{className:'quote'});
+        sentenceEl.childNodes.forEach(n=>q.append(n===span?el('mark',{textContent:n.textContent}):n.textContent));
+        kids.push(el('div',{className:'inctx'},el('b',{textContent:'In this sentence'}),q,el('p',{className:'def'},el('span',{className:'pos',textContent:ctx.pos}),ctx.def),el('p',{className:'note',textContent:'أقرب معنى للجملة، تخمين آلي.'})));
+      }
       if(!info.def)kids.push(el('p',{className:'note',textContent:'مقدرتش أجيب الشرح الإنجليزي. اتأكد من النت وجرّب تاني.'}));
+      kids.push(egBlock(word,info,ctx));
     }
-    const context=inSentence(span);
-    if(context){context.open=!!c.querySelector('details.context[open]');context.classList.add('context');kids.push(context)}
-    if(!loading)kids.push(egBlock(word,info));
     const save=el('button',{className:'btn',textContent:saved?'شيلها من كلماتي':'احفظ الكلمة',disabled:loading&&!saved,onclick:()=>{
       if(saved)removeWord(word);else{addWord(word,info);toast('اتحفظت في كلماتي')}
       draw(info,false);
@@ -466,10 +518,11 @@ async function openCard(span){
     c.replaceChildren(...kids);c.hidden=false;place(span);
   };
   const saved=find(word);
-  if(saved&&saved.def)return draw(saved,false);
-  draw({},true);
+  draw(saved&&saved.def?saved:{},!(saved&&saved.def));
   const info=await lookup(word);
   if(mine!==ticket)return;
+  const ws=[...(sentenceEl?.querySelectorAll('.w')||[])],k=ws.indexOf(span);
+  ctx=pickSense(word,sentence,k>0?ws[k-1].textContent.toLowerCase():'');
   if(saved){fill(saved,info);persist()}
   draw(saved||info,false);
 }
