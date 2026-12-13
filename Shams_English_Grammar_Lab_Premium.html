@@ -447,6 +447,18 @@ button.ghost:hover{background:var(--glass);box-shadow:none}
 .sc-chip{font-size:11px;line-height:1.3;background:#F4F6FB;border:1px solid #E6E9F2;border-radius:6px;padding:1px 6px;color:#25305E;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .per10 .sc-chip{font-size:13px;padding:2px 8px}
 .per10 .sc-sec b{font-size:11px}
+.perx .sc-w{font-size:var(--fw)}
+.perx .sc-ar{font-size:var(--fa)}
+.perx .sc-ch,.perx .sc-bw,.perx .sc-ex{font-size:calc(var(--fw) - 2px)}
+.perx .sc{padding:4px 5px 3px 20px;min-height:0;overflow:hidden;gap:0}
+.perx .sp-grid,.sp-grid.perx{min-height:0;gap:4px}
+.perx .sc-w{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.perx .sc-ar,.perx .sc-ch{-webkit-line-clamp:1;line-height:1.2;margin-top:0}
+.perx .sc-ex li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dense .sc-ch,.dense .sc-sec b{display:none}
+.dense .sc-ex{-webkit-line-clamp:1}
+.perx .sc-n{left:4px;top:5px;width:15px;height:15px;font-size:8px}
+.sh-num{width:64px;margin-left:6px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;font:inherit;background:var(--card);color:var(--text)}
 .per30 .sp-grid{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(10,1fr);gap:7px}
 .per40 .sp-grid{grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(10,1fr);gap:6px}
 .per30 .sc,.per40 .sc{padding:6px 8px 5px 27px;border-radius:10px;gap:0}
@@ -1483,7 +1495,7 @@ function showBoard(){
  <div class="mk-body" id="mkBody"><div class="mk-inner"><p class="muted small" style="margin:14px 0 0">Tap words in the order you want them. The front shows each word with a chunk that uses it; the back shows examples, simplest first. Print double-sided and cut along the dashed lines to get flashcards.</p>
  <div class="mk-tools"><input type="search" placeholder="Find a word" value="${esc(mkQ)}" oninput="mkQ=this.value;mkList()"><button type="button" onclick="mkAuto()">${ico('plus')}Pick words to practise</button><button type="button" class="ghost" onclick="mkClear()">Clear</button></div>
  <div class="mk-pick" id="mkList"></div>
- <div class="mk-foot"><span id="mkCount"></span><div class="sh-side" role="group" aria-label="Cards per sheet">${[[10,'10 big'],[20,'20'],[30,'30'],[40,'40']].map(([n,t])=>`<button class="${mkPer===n?'on':''}" data-n="${n}" onclick="mkPer=${n};mkIdx=0;showBoardSheetsOnly()">${t}</button>`).join('')}<span class="sh-lbl">cards</span></div><button class="primary" onclick="mkPrint()">${ico('print')}Print / save PDF</button></div>
+ <div class="mk-foot"><span id="mkCount"></span><div class="sh-side" role="group" aria-label="Cards per sheet">${[[10,'10 big'],[20,'20'],[30,'30'],[40,'40'],[60,'60'],[70,'70'],[100,'100']].map(([n,t])=>`<button class="${mkPer===n?'on':''}" data-n="${n}" onclick="mkPer=${n};mkIdx=0;showBoardSheetsOnly()">${t}</button>`).join('')}<span class="sh-lbl">cards</span><input type="number" class="sh-num" id="mkCustom" min="4" max="150" placeholder="any" value="${[10,20,30,40,60,70,100].includes(mkPer)?'':mkPer}" aria-label="Custom number of cards per sheet" onchange="mkSetPer(this.value)"></div><button class="primary" onclick="mkPrint()">${ico('print')}Print / save PDF</button></div>
  <div id="shView"></div></div></div></section>
  <div id="bdResume"></div>
  <div class="bd-stats">${bdStatsHTML()}</div>
@@ -1642,11 +1654,17 @@ function mkCard(x,n,front,per){
  const ch=mkChunks(x).slice(0,nCh),ex=mkExamples(x).filter(e=>!ch.includes(e)).slice(0,nEx);
  return `<div class="sc back"><span class="sc-n">${n}</span><div class="sc-bw">${esc(x.en)}</div>${ch.length?`<div class="sc-sec"><b>Chunks</b>${ch.map(c=>`<span class="sc-chip">${esc(c)}</span>`).join('')}</div>`:''}${ex.length?`<ol class="sc-ex">${ex.map(e=>`<li>${esc(e)}</li>`).join('')}</ol>`:(ch.length?'':'<div class="sc-line"></div><div class="sc-line"></div>')}</div>`;
 }
+function mkSetPer(v){const n=Math.round(Number(v));if(!(n>=4&&n<=150))return;mkPer=n;mkIdx=0;showBoardSheetsOnly()}
+function mkGrid(){
+ if([10,20,30,40].includes(mkPer))return '';
+ const n=mkPer,cols=n<=24?2:n<=45?3:n<=60?4:5,rows=Math.ceil(n/cols),fw=n<=24?15:n<=45?13:n<=60?11.5:n<=80?10.5:9.5;
+ return ` style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr));--fw:${fw}px;--fa:${fw-1}px"`;
+}
 function mkSheet(items,start,front,no,total){
  const big=mkPer<=10,cells=[];
  for(let k=0;k<mkPer;k++)cells.push(mkCard(items[k],start+k+1,front,mkPer));
  /* back side: swap the two columns so each card lines up with its front when printed double-sided */
- return `<section class="sheet-page ${front?'front':'back'} per${mkPer}"><header><div class="sp-brand"><span class="sp-sun"></span>Shams English</div><div class="sp-meta">${front?'Words &amp; chunks':'Examples'} · Sheet ${no} of ${total} · ${front?'Front':'Back'}</div></header><div class="sp-grid">${cells.join('')}</div><footer>${front?'Say each word and its chunk out loud. Flip the sheet for examples.':'Chunks and examples, simplest first. Cut along the dashed lines for flashcards.'}</footer></section>`;
+ return `<section class="sheet-page ${front?'front':'back'} ${[10,20,30,40].includes(mkPer)?'per'+mkPer:'per40 perx'+(mkPer>80?' dense':'')}"><header><div class="sp-brand"><span class="sp-sun"></span>Shams English</div><div class="sp-meta">${front?'Words &amp; chunks':'Examples'} · Sheet ${no} of ${total} · ${front?'Front':'Back'}</div></header><div class="sp-grid"${mkGrid()}>${cells.join('')}</div><footer>${front?'Say each word and its chunk out loud. Flip the sheet for examples.':'Chunks and examples, simplest first. Cut along the dashed lines for flashcards.'}</footer></section>`;
 }
 function mkPages(){const L=mkItems(),P=[];for(let k=0;k<L.length;k+=mkPer)P.push({start:k,items:L.slice(k,k+mkPer)});return P}
 function shRender(){
@@ -1670,7 +1688,7 @@ function mkPrint(){
  a.innerHTML=P.map((p,k)=>mkSheet(p.items,p.start,true,k+1,P.length)+mkSheet(p.items,p.start,false,k+1,P.length)).join('');
  setTimeout(()=>window.print(),80);
 }
-function showBoardSheetsOnly(){document.querySelectorAll('.mk-foot .sh-side button').forEach(b=>b.classList.toggle('on',Number(b.dataset.n)===mkPer));shRender()}
+function showBoardSheetsOnly(){const ci=document.getElementById('mkCustom');if(ci)ci.value=[10,20,30,40,60,70,100].includes(mkPer)?'':mkPer;document.querySelectorAll('.mk-foot .sh-side button').forEach(b=>b.classList.toggle('on',Number(b.dataset.n)===mkPer));shRender()}
 
 renderNav();home();repoBoot();
 addEventListener('storage',e=>{if(e.key==='englishBoardData')location.reload()});
