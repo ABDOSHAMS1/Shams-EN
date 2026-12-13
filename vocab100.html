@@ -35,6 +35,15 @@ td.ck{width:1.6rem}
 .foot{color:var(--soft);font-size:.85rem;margin-top:.8rem}
 #toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--ground);padding:.6rem 1.1rem;border-radius:99px}
 .pr-head{display:none}
+form.own{display:grid;gap:.5rem;grid-template-columns:1fr 1fr 1fr auto;background:var(--blue);color:#fff;padding:1rem;border-radius:1rem;margin-bottom:1rem}
+form.own b{grid-column:1/-1}
+form.own input{background:#fff;color:var(--ink);border:0;border-radius:.7rem;padding:.55rem .8rem;min-width:0;font:inherit}
+form.own button{background:var(--mark);color:var(--ink)}
+form.own ul{grid-column:1/-1;list-style:none;display:flex;flex-wrap:wrap;gap:.4rem}
+form.own li{background:rgba(255,255,255,.15);border-radius:99px;padding:.1rem .3rem .1rem .8rem;direction:ltr;display:flex;gap:.3rem;align-items:center}
+form.own li button{padding:0 .5rem;min-height:1.6rem;background:none;color:#fff}
+@media (max-width:40rem){form.own{grid-template-columns:1fr}}
+.compact #exSheet,.compact #exTitle{display:none}
 .compact #compact{display:block;background:var(--sheet);border-radius:1rem;padding:1rem}
 .compact #sheet,.compact #cnSheet,.compact .sec{display:none}
 .compact .cp-head{display:block;margin-bottom:.6rem}
@@ -66,7 +75,8 @@ td.ck{width:1.6rem}
   .pr-head{display:block;font-family:var(--display);font-weight:800;font-size:15pt;margin-bottom:4mm;direction:ltr}
   .pr-head small{font-family:var(--ui);font-weight:400;font-size:9pt;color:#555;margin-inline-start:8px}
   tr{break-inside:avoid}
-  .sec{display:none}
+  .sec,form.own{display:none}
+  #exSheet{break-before:page}
   .compact #compact{padding:0;border-radius:0}
   .cols{font-size:7.6pt;column-gap:7mm;line-height:1.25}
   .cp-h{font-size:9pt;margin:2mm 0 1mm}
@@ -87,6 +97,7 @@ td.ck{width:1.6rem}
   <a class="brand" href="book.html">Shams Reading Room</a>
   <button class="ghost" id="n50" aria-pressed="false">٥٠ كلمة</button>
   <button class="ghost" id="n100" aria-pressed="true">١٠٠ كلمة</button>
+  <button class="ghost" id="mine" aria-pressed="false">كلماتي من الموقع</button>
   <button class="ghost" id="cp" aria-pressed="false">ورقة مضغوطة</button>
   <button class="ghost" id="cn" aria-pressed="true">كلمات الربط</button>
   <button class="ghost" id="ar" aria-pressed="true">العربي</button>
@@ -97,6 +108,14 @@ td.ck{width:1.6rem}
 <main>
   <h1>Words &amp; links.<br><mark>Say them.</mark></h1>
   <p class="lead">100 كلمة شائعة في الكلام لمستوى B1+ لـ B2، و40 كلمة ربط تكمّل بيها كلامك. مفيهاش ولا كلمة من ملف Ali Yousry. النجمة ★ جنب الكلمة معناها إنها بتتستخدم بأكتر من معنى، والمعنى التاني تحت الأول. اختار ٥٠ أو ١٠٠ واضغط "اطبع".</p>
+  <form class="own" id="own">
+    <b>ضيف كلماتك للورقة</b>
+    <input id="oW" dir="ltr" placeholder="Word or phrase" maxlength="60" required aria-label="الكلمة">
+    <input id="oM" dir="ltr" placeholder="Meaning in simple English" maxlength="160" aria-label="المعنى بالإنجليزي">
+    <input id="oA" placeholder="بالعربي (اختياري)" maxlength="80" aria-label="المعنى بالعربي">
+    <button>ضيف</button>
+    <ul id="oList"></ul>
+  </form>
   <div class="sheet" id="sheet">
     <div class="pr-head">100 Useful Words <small>B1+ → B2 · Shams</small></div>
     <table><thead><tr><th></th><th>#</th><th>Word</th><th>Meaning</th><th class="ex">Example</th><th class="ar" style="text-align:right">بالعربي</th></tr></thead><tbody id="rows"></tbody></table>
@@ -105,7 +124,11 @@ td.ck{width:1.6rem}
     <div class="pr-head cp-head">Useful Words &amp; Connectors <small>B1+ → B2 · Shams</small></div>
     <h3 class="cp-h">Words</h3><div class="cols" id="cpW"></div>
     <h3 class="cp-h" id="cpCH">Connectors</h3><div class="cols" id="cpC"></div>
+    <h3 class="cp-h" id="cpXH" hidden>My words</h3><div class="cols" id="cpX"></div>
   </section>
+  <h2 class="sec" id="exTitle" hidden>My words <small>كلماتك</small></h2>
+  <div class="sheet" id="exSheet" hidden><div class="pr-head">My words <small>Shams</small></div>
+    <table><thead><tr><th></th><th>#</th><th>Word</th><th>Meaning</th><th class="ex">Example</th><th class="ar" style="text-align:right">بالعربي</th></tr></thead><tbody id="exRows"></tbody></table></div>
   <h2 class="sec" id="cnTitle">Connectors <small>كلمات الربط</small></h2>
   <div class="sheet" id="cnSheet"><div class="pr-head cn-head">Connectors <small>link your ideas · Shams</small></div>
     <table><thead><tr><th></th><th>#</th><th>Connector</th><th>Meaning</th><th class="ex">Example</th><th class="ar" style="text-align:right">بالعربي</th></tr></thead><tbody id="cnRows"></tbody></table></div>
@@ -120,25 +143,44 @@ function build(list,body,conn){
   body.append(...list.map(x=>{
     const tr=document.createElement('tr');tr.dataset.p=conn?1:x.p;
     tr.innerHTML=`<td class="ck"><span class="box"></span></td><td class="n"></td><td class="w"><b></b><i></i></td><td class="m"></td><td class="ex"></td><td class="ar"></td>`;
-    tr.querySelector('b').textContent=x.w;tr.querySelector('i').textContent=conn?x.use:x.pos;
+    tr.querySelector('b').textContent=x.w;tr.querySelector('i').textContent=(x.use==='mine'||x.pos==='mine')?'':(conn?x.use:x.pos);
     const m=tr.querySelector('.m');m.textContent=x.m;
     if(x.m2){
       tr.querySelector('b').after(Object.assign(document.createElement('span'),{className:'star',textContent:'★',title:'أكتر من معنى'}));
       const s=document.createElement('span');s.className='m2';s.innerHTML='<b>★ also:</b> <span></span><br><em></em>';
       s.querySelector('span').textContent=x.m2;s.querySelector('em').textContent='“'+x.ex2+'”';m.append(s);
     }
-    tr.querySelector('.ex').textContent='“'+x.ex+'”';tr.querySelector('.ar').textContent=x.ar;
+    tr.querySelector('.ex').textContent=x.ex?'“'+x.ex+'”':'';tr.querySelector('.ar').textContent=x.ar;
     return tr}));
 }
 function ci(x,conn){
   const d=document.createElement('div');d.className='ci';d.dataset.p=conn?1:x.p;
   d.innerHTML='<span class="bx"></span><b></b> <span class="ps"></span> – <span class="m"></span> <span class="a"></span>';
-  d.querySelector('b').textContent=x.w;d.querySelector('.ps').textContent='('+(conn?x.use.toLowerCase():x.pos.slice(0,3)+'.')+')';
+  d.querySelector('b').textContent=x.w;d.querySelector('.ps').textContent=(x.pos==='mine'||x.use==='mine')?'':'('+(conn?x.use.toLowerCase():x.pos.slice(0,3)+'.')+')';
   d.querySelector('.m').textContent=x.m;
   if(x.m2){d.querySelector('b').after(Object.assign(document.createElement('span'),{className:'st',textContent:'★'}));d.querySelector('.m').append(' | ★ '+x.m2)}
   d.querySelector('.a').textContent='· '+x.ar;return d}
 $('cpW').append(...WORDS.map(x=>ci(x,false)));$('cpC').append(...CONN.map(x=>ci(x,true)));
 build(WORDS,$('rows'),false);build(CONN,$('cnRows'),true);
+const KEY='shamsVocabExtra';let extra=[];let useSite=false;
+try{extra=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(extra))extra=[]}catch{extra=[]}
+function siteWords(){
+  try{const known=new Set([...WORDS,...CONN,...extra].map(x=>x.w.toLowerCase()));
+    return (JSON.parse(localStorage.getItem('englishBoardData')||'[]')||[]).filter(x=>x&&typeof x.en==='string'&&!known.has(x.en.toLowerCase())).map(x=>({w:x.en,pos:x.type==='phrase'?'phrase':(x.pos||'word'),use:'mine',m:String(x.def||x.msa||''),ex:'',ar:String(x.ar||x.msa||''),p:1}))}catch{return[]}
+}
+function renderExtras(){
+  const all=[...extra,...(useSite?siteWords():[])];
+  $('exRows').replaceChildren();$('cpX').replaceChildren();
+  build(all,$('exRows'),true);
+  $('cpX').append(...all.map(x=>ci({...x,pos:x.pos||'word'},false)));
+  $('exSheet').hidden=$('exTitle').hidden=$('cpXH').hidden=!all.length;
+  $('oList').replaceChildren(...extra.map((x,i)=>{const li=document.createElement('li');li.append(x.w);const b=document.createElement('button');b.type='button';b.textContent='×';b.setAttribute('aria-label','امسح '+x.w);b.onclick=()=>{extra.splice(i,1);save();renderExtras()};li.append(b);return li}));
+  renumber();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(extra))}catch{toast('المتصفح رفض الحفظ')}}
+$('own').onsubmit=e=>{e.preventDefault();const w=$('oW').value.trim();if(!w)return;
+  extra.push({w,pos:'mine',use:'mine',m:$('oM').value.trim(),ex:'',ar:$('oA').value.trim(),p:1});save();e.target.reset();renderExtras();$('oW').focus()};
+$('mine').onclick=()=>{useSite=$('mine').getAttribute('aria-pressed')!=='true';$('mine').setAttribute('aria-pressed',useSite);renderExtras()};
 function renumber(){document.querySelectorAll('tbody').forEach(tb=>{let n=0;tb.querySelectorAll('tr').forEach(tr=>{if(getComputedStyle(tr).display!=='none')tr.querySelector('.n').textContent=++n})})}
 function setN(n){document.querySelector('main').classList.toggle('only50',n===50);$('sheet').classList.toggle('only50',n===50);$('n50').setAttribute('aria-pressed',n===50);$('n100').setAttribute('aria-pressed',n===100);renumber()}
 $('cp').onclick=()=>{const on=$('cp').getAttribute('aria-pressed')!=='true';$('cp').setAttribute('aria-pressed',on);$('compact').hidden=!on;document.querySelector('main').classList.toggle('compact',on)};
@@ -148,7 +190,7 @@ function flip(btn,cls){const on=btn.getAttribute('aria-pressed')!=='true';btn.se
 $('ar').onclick=()=>flip($('ar'),'hide-ar');
 $('ex').onclick=()=>flip($('ex'),'hide-ex');
 $('print').onclick=()=>print();
-renumber();
+renumber();renderExtras();
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;setTimeout(()=>$('toast').hidden=true,3500)}
 $('add').onclick=()=>{
   try{
