@@ -153,7 +153,28 @@ aside li span{color:var(--soft);font-size:.85rem}
 .addbook{margin-bottom:.75rem}.addbook summary{display:inline-flex;align-items:center;gap:.3rem;cursor:pointer;font-size:.85rem;color:var(--soft);list-style:none;padding:.2rem .6rem;border-radius:99px;border:1px solid var(--line)}.addbook summary::-webkit-details-marker{display:none}.addbook .ar{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .2s}.addbook[open] .ar{transform:rotate(180deg)}.addbook .drop{margin-top:.6rem}
 .s.mark{box-shadow:-3px 0 0 var(--blue);padding-left:.4rem;margin-left:-.4rem}
 #rmx{display:none}
-body.rm header,body.rm .shelf,body.rm .addbook,body.rm .note,body.rm aside,body.rm .bar>*:not(.grow):not(#rm):not(#smaller):not(#bigger){display:none!important}
+#rmset,#rmp{display:none}
+body.rm #rmset{display:inline-flex}
+body.rm #rmp:not([hidden]){display:grid}
+#rmp{position:fixed;top:4.2rem;right:.5rem;z-index:15;width:min(20rem,calc(100vw - 1rem));max-height:calc(100vh - 5rem);overflow:auto;gap:.5rem;background:var(--sheet);border:1px solid var(--line);border-radius:1rem;padding:1rem;box-shadow:var(--lift)}
+#rmp b{font-size:.85rem;color:var(--soft)}
+#rmp div{display:flex;flex-wrap:wrap;gap:.4rem}
+#rmp button{padding:.35rem .8rem;border-radius:99px;border:1.5px solid var(--line);font-size:.9rem}
+#rmp button[aria-pressed="true"]{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue);font-weight:600}
+body.rm{--blue:#4a6572;--on-blue:#fff;--lift:0 8px 24px -14px rgba(0,0,0,.35);background:var(--ground);color:var(--ink)}
+body.rm[data-rm="white"]{--ground:#ffffff;--sheet:#ffffff;--ink:#222222;--soft:#666666;--line:#e3e3e3}
+body.rm[data-rm="cream"]{--ground:#f6f0e1;--sheet:#f6f0e1;--ink:#3b3226;--soft:#756a58;--line:#e2d8c1;--blue:#8a6a45}
+body.rm[data-rm="green"]{--ground:#e6efe4;--sheet:#e6efe4;--ink:#24332a;--soft:#55685b;--line:#ccdcca;--blue:#4d7358}
+body.rm[data-rm="gray"]{--ground:#e9e9e7;--sheet:#e9e9e7;--ink:#2b2b2b;--soft:#626262;--line:#d3d3d0;--blue:#555b61}
+body.rm[data-rm="night"]{--ground:#121212;--sheet:#121212;--ink:#cfcac0;--soft:#98938a;--line:#2e2e2e;--blue:#5d6f78}
+body.rm[data-font="simple"] .page{font-family:var(--ui);font-weight:300}
+body.rm[data-font="classic"] .page{font-family:Georgia,'Times New Roman',serif}
+body.rm[data-font="clear"] .page{font-family:Verdana,Tahoma,sans-serif;letter-spacing:.01em}
+body.rm[data-gap="tight"] .page{line-height:1.7}
+body.rm[data-gap="wide"] .page{line-height:2.5}
+body.rm[data-width="narrow"] .page p{max-width:52ch}
+body.rm[data-width="wide"] .page p{max-width:90ch}
+body.rm header,body.rm .shelf,body.rm .addbook,body.rm .note,body.rm aside,body.rm .bar>*:not(.grow):not(#rm):not(#rmset):not(#smaller):not(#bigger){display:none!important}
 body.rm main{max-width:none;padding:0}
 body.rm .layout{display:block}
 body.rm .bar{position:fixed;top:.5rem;right:.5rem;z-index:5;background:var(--sheet);padding:.3rem;border-radius:99px;box-shadow:var(--lift);opacity:.35;transition:opacity .2s}body.rm .bar:hover,body.rm .bar:focus-within{opacity:1}body.rm .bar .grow{display:none}
@@ -215,6 +236,7 @@ body.rm .pager{position:fixed;bottom:0;left:0;right:0;background:var(--sheet);pa
     <div class="bar">
       <span class="grow" id="bookName"></span>
       <button class="btn" id="rm">قراءة بملء الشاشة</button>
+      <button class="btn ghost" id="rmset" type="button" aria-expanded="false" aria-controls="rmp">⚙ الشكل</button>
       <button class="btn ghost" id="boxes" aria-pressed="false">مربعات حوالين الكلمات</button>
       <button class="btn ghost" id="smaller" aria-label="صغّر الخط">A−</button>
       <button class="btn ghost" id="bigger" aria-label="كبّر الخط">A+</button>
@@ -236,6 +258,12 @@ body.rm .pager{position:fixed;bottom:0;left:0;right:0;background:var(--sheet);pa
 
 <div class="card" id="card" role="dialog" aria-label="معنى الكلمة" hidden></div>
 <div id="toast" role="status" hidden></div>
+<div id="rmp" hidden>
+  <b>الخلفية</b><div data-k="rm"><button type="button" data-v="white">أبيض</button><button type="button" data-v="cream">كريمي</button><button type="button" data-v="green">أخضر هادي</button><button type="button" data-v="gray">رمادي</button><button type="button" data-v="night">ليلي</button></div>
+  <b>الخط</b><div data-k="font"><button type="button" data-v="book">كتاب</button><button type="button" data-v="classic">كلاسيك</button><button type="button" data-v="simple">بسيط</button><button type="button" data-v="clear">واضح</button></div>
+  <b>المسافة بين السطور</b><div data-k="gap"><button type="button" data-v="tight">قليلة</button><button type="button" data-v="normal">عادية</button><button type="button" data-v="wide">واسعة</button></div>
+  <b>عرض السطر</b><div data-k="width"><button type="button" data-v="narrow">ضيق</button><button type="button" data-v="normal">عادي</button><button type="button" data-v="wide">عريض</button></div>
+</div>
 
 <script src="words-data.js"></script>
 <script>
@@ -704,6 +732,17 @@ $('boxes').onclick=()=>setBoxes(!$('page').classList.contains('boxed'));setBoxes
 const setTheme=t=>document.documentElement.dataset.theme=t;
 /* Reading mode: fullscreen, dark, remembers the sentence you stopped at */
 let rmPrev=null;
+const rmLook=Object.assign({rm:'white',font:'book',gap:'normal',width:'normal'},store.get('shamsBookLook',{}));
+function rmApply(){
+  Object.assign(document.body.dataset,rmLook);
+  document.querySelectorAll('#rmp [data-v]').forEach(b=>b.setAttribute('aria-pressed',rmLook[b.parentNode.dataset.k]===b.dataset.v));
+  if(document.body.classList.contains('rm'))setTheme(rmLook.rm==='night'?'dark':'light');
+}
+function rmPanel(open){$('rmp').hidden=!open;$('rmset').setAttribute('aria-expanded',open)}
+$('rmset').onclick=()=>rmPanel($('rmp').hidden);
+$('rmp').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;rmLook[b.parentNode.dataset.k]=b.dataset.v;store.set('shamsBookLook',rmLook);rmApply()};
+document.addEventListener('click',e=>{if(!e.target.closest('#rmp,#rmset'))rmPanel(false)});
+rmApply();
 function sentKey(){return posKey()+'Sent'}
 function markSentence(){
   const saved=store.get(sentKey(),null);document.querySelectorAll('.s.mark').forEach(x=>x.classList.remove('mark'));
@@ -720,9 +759,9 @@ addEventListener('scroll',()=>{clearTimeout(sentT);sentT=setTimeout(()=>{
 function rmOn(on){
   if(on===document.body.classList.contains('rm'))return;
   document.body.classList.toggle('rm',on);
-  if(on){rmPrev=document.documentElement.dataset.theme;setTheme('dark');$('rm').textContent='خروج';
+  if(on){rmPrev=document.documentElement.dataset.theme;rmApply();$('rm').textContent='خروج';
     try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
-  else{setTheme(rmPrev||store.get('shamsTheme','light'));$('rm').textContent='قراءة بملء الشاشة';
+  else{rmPanel(false);setTheme(rmPrev||store.get('shamsTheme','light'));$('rm').textContent='قراءة بملء الشاشة';
     try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}
   markSentence();
 }
