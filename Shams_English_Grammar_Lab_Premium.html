@@ -560,6 +560,12 @@ html[data-view="words"] #tabs{order:5;flex-basis:auto}
 }
 @media print{.room-link{display:none}}
 .sh-pick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}.sh-pick label{display:inline-flex;gap:6px;align-items:center;padding:5px 10px;border:1px solid #d9d9ee;border-radius:99px;font-size:13px;cursor:pointer}.sh-pick label.on{background:#eceaff;border-color:#2f2bd6}.sh-pick button{padding:5px 10px;font-size:13px}
+.fl-grid{flex:1;min-height:0;display:grid;grid-auto-rows:1fr;gap:6px;align-content:stretch;overflow:hidden}
+.fc{position:relative;border:1.5px dashed #E3DCCB;border-radius:10px;padding:5px 8px 5px 26px;background:linear-gradient(180deg,#fff,#FFFCF6);display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:0;min-width:0}
+.fc-n{position:absolute;left:6px;top:6px;width:16px;height:16px;border-radius:50%;background:linear-gradient(180deg,#FFCB6B,#F2A93B);color:#2A1A00;font-size:8.5px;font-weight:700;display:grid;place-items:center}
+.fc-w{font-family:var(--display);font-weight:700;font-size:var(--fs);line-height:1.2;color:#1B2340;overflow-wrap:anywhere}
+.fc-a{font-size:calc(var(--fs) - 1px);line-height:1.3;color:#3A4260;text-align:right;overflow-wrap:anywhere}
+.sh-duplex{display:flex;gap:8px;margin:12px 0 4px;flex-wrap:wrap}.sh-duplex button{display:flex;flex-direction:column;align-items:center;padding:8px 18px;border:2px solid #d9d9ee;border-radius:12px;background:#fff;cursor:pointer;min-width:120px}.sh-duplex button.on{border-color:#2f2bd6;background:#eceaff}.sh-duplex b{font-size:15px}.sh-duplex small{font-size:11px;opacity:.7}
 </style>
 </head>
 <body>
@@ -1497,7 +1503,7 @@ function showBoard(){
  <div class="mk-body" id="mkBody"><div class="mk-inner"><p class="muted small" style="margin:14px 0 0">Tap words in the order you want them. The front shows each word with a chunk that uses it; the back shows examples, simplest first. Print double-sided and cut along the dashed lines to get flashcards.</p>
  <div class="mk-tools"><input type="search" placeholder="Find a word" value="${esc(mkQ)}" oninput="mkQ=this.value;mkList()"><button type="button" onclick="mkAuto()">${ico('plus')}Pick words to practise</button><button type="button" class="ghost" onclick="mkClear()">Clear</button></div>
  <div class="mk-pick" id="mkList"></div>
- <div class="mk-foot"><span id="mkCount"></span><div class="sh-side" role="group" aria-label="Cards per sheet">${[[10,'10 big'],[20,'20'],[30,'30'],[40,'40'],[50,'50'],[60,'60'],[70,'70'],[80,'80'],[100,'100']].map(([n,t])=>`<button class="${mkPer===n?'on':''}" data-n="${n}" onclick="mkPer=${n};mkIdx=0;showBoardSheetsOnly()">${t}</button>`).join('')}<span class="sh-lbl">cards</span><input type="number" class="sh-num" id="mkCustom" min="4" max="150" placeholder="any" value="${[10,20,30,40,50,60,70,80,100].includes(mkPer)?'':mkPer}" aria-label="Custom number of cards per sheet" onchange="mkSetPer(this.value)"></div><button type="button" onclick="mkSaveSet()">Save</button><button type="button" onclick="mkDownload()">Download</button><button class="primary" onclick="mkPrint()">${ico('print')}Print</button></div>
+ <div class="mk-foot"><span id="mkCount"></span><div class="sh-side" role="group" aria-label="Cards per sheet">${[[10,'10 big'],[20,'20'],[30,'30'],[40,'40'],[50,'50'],[60,'60'],[70,'70'],[80,'80'],[100,'100']].map(([n,t])=>`<button class="${mkPer===n?'on':''}" data-n="${n}" onclick="mkPer=${n};mkIdx=0;showBoardSheetsOnly()">${t}</button>`).join('')}<span class="sh-lbl">max per page</span><input type="number" class="sh-num" id="mkCustom" min="4" max="150" placeholder="any" value="${[10,20,30,40,50,60,70,80,100].includes(mkPer)?'':mkPer}" aria-label="Custom number of cards per sheet" onchange="mkSetPer(this.value)"></div><button type="button" onclick="mkSaveSet()">Save</button><button type="button" onclick="mkDownload()">Download</button><button class="primary" onclick="mkPrint()">${ico('print')}Print</button></div>
  <div id="shView"></div></div></div></section>
  <div id="bdResume"></div>
  <div class="bd-stats">${bdStatsHTML()}</div>
@@ -1619,7 +1625,8 @@ let mkQ='',mkPer=20,mkIdx=0,mkSide='front';
 let mkOpen=(()=>{try{return localStorage.getItem('shamsSheetOpen')==='1'}catch(e){return false}})();
 function mkToggleOpen(){mkOpen=!mkOpen;try{localStorage.setItem('shamsSheetOpen',mkOpen?'1':'0')}catch(e){}const s=document.getElementById('sheets');if(!s)return;s.classList.toggle('open',mkOpen);s.querySelector('.mk-toggle').setAttribute('aria-expanded',mkOpen);if(mkOpen){shRender();setTimeout(()=>s.scrollIntoView({behavior:'smooth',block:'start'}),120)}}
 const mkSave=()=>{try{localStorage.setItem('shamsSheetSel',JSON.stringify(mkSel))}catch(e){}};
-const mkItems=()=>{mkSel=mkSel.filter(id=>bdById(id));return mkSel.map(bdById)};
+const mkItems=()=>{mkSel=mkSel.filter(id=>bdById(id));const L=mkSel.map(bdById);return [...L.filter(x=>x.type==='word'),...L.filter(x=>x.type!=='word')]};
+let mkDuplex=true;try{mkDuplex=localStorage.getItem('shamsDuplex')!=='0'}catch(e){}
 function mkToggle(id){const k=mkSel.indexOf(id);if(k>=0)mkSel.splice(k,1);else mkSel.push(id);mkSave();mkIdx=Math.min(mkIdx,Math.max(0,Math.ceil(mkSel.length/mkPer)-1));shRender()}
 function mkAuto(){const pick=bdData.filter(x=>x.reads<BD_GOAL&&!mkSel.includes(x.id)).slice(0,Math.max(0,mkPer-mkSel.length%mkPer||mkPer));mkSel.push(...pick.map(x=>x.id));mkSave();shRender()}
 function mkClear(){mkSel=[];mkSave();mkIdx=0;shRender()}
@@ -1662,19 +1669,43 @@ function mkGrid(){
  const n=mkPer,cols=n<=24?2:n<=45?3:n<=60?4:5,rows=Math.ceil(n/cols),fw=n<=24?15:n<=45?13:n<=60?11.5:n<=80?10.5:9.5;
  return ` style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr));--fw:${fw}px;--fa:${fw-1}px"`;
 }
-function mkSheet(items,start,front,no,total){
- front=true;
- const big=mkPer<=10,cells=[];
- for(let k=0;k<mkPer;k++)cells.push(mkCard(items[k],start+k+1,front,mkPer));
- /* back side: swap the two columns so each card lines up with its front when printed double-sided */
- return `<section class="sheet-page ${front?'front':'back'} ${[10,20,30,40].includes(mkPer)?'per'+mkPer:'per40 perx'+(mkPer>80?' dense':'')}"><header><div class="sp-brand"><span class="sp-sun"></span>Shams English</div><div class="sp-meta">Words &amp; chunks · Paper ${Math.ceil(no/2)} · ${no%2?'Front':'Back'} · Page ${no} of ${total}</div></header><div class="sp-grid"${mkGrid()}>${cells.join('')}</div><footer>Say each word and its chunk out loud, then make your own sentence.</footer></section>`;
+function mkFlowCard(x,n){const ar=x.msa||x.ar||'';return `<div class="fc"><span class="fc-n">${n}</span><div class="fc-w">${esc(x.en)}</div>${ar?`<div class="fc-a" dir="rtl" lang="ar">${esc(ar)}</div>`:''}</div>`}
+function mkFlowLook(kind){const n=mkPer,w=kind==='w';
+ const cols=w?(n<=20?2:n<=40?3:n<=60?4:5):(n<=20?2:3),fs=w?(n<=20?16:n<=40?14:n<=60?12.5:11.5):(n<=20?15:n<=40?13:12);
+ return {cols,fs}}
+function mkSheet(items,start,front,no,total,kind){
+ kind=kind||(items[0]&&items[0].type==='word'?'w':'c');const L=mkFlowLook(kind);
+ const cells=items.map((x,k)=>mkFlowCard(x,start+k+1)).join('');
+ const meta=mkDuplex?`Paper ${Math.ceil(no/2)} · ${no%2?'Front':'Back'}`:`Page ${no}`;
+ return `<section class="sheet-page flow"><header><div class="sp-brand"><span class="sp-sun"></span>Shams English</div><div class="sp-meta">${kind==='w'?'Words':'Chunks'} · ${meta} · ${no} of ${total}</div></header><div class="sp-grid fl-grid" style="grid-template-columns:repeat(${L.cols},minmax(0,1fr));--fs:${L.fs}px">${cells}</div><footer>Say each one out loud, then make your own sentence with it.</footer></section>`;
 }
 let mkOff=new Set();try{mkOff=new Set(JSON.parse(localStorage.getItem('shamsSheetOff')||'[]'))}catch(e){}
 function mkSaveOff(){try{localStorage.setItem('shamsSheetOff',JSON.stringify([...mkOff]))}catch(e){}}
 function mkTick(k,on){on?mkOff.delete(k):mkOff.add(k);mkSaveOff();shRender()}
-function mkAll(on){const n=Math.ceil(mkPages().length/2);mkOff=new Set(on?[]:[...Array(n).keys()]);mkSaveOff();shRender()}
-function mkChosen(){return mkPages().map((p,k)=>({p,k})).filter(o=>!mkOff.has(o.k>>1))}
-function mkPages(){const L=mkItems(),P=[];for(let k=0;k<L.length;k+=mkPer)P.push({start:k,items:L.slice(k,k+mkPer)});return P}
+function mkAll(on){const n=mkUnits();mkOff=new Set(on?[]:[...Array(n).keys()]);mkSaveOff();shRender()}
+function mkUnits(){const n=mkPages().length;return mkDuplex?Math.ceil(n/2):n}
+function mkChosen(){return mkPages().map((p,k)=>({p,k})).filter(o=>!mkOff.has(mkDuplex?o.k>>1:o.k))}
+function mkSetDuplex(on){mkDuplex=on;mkOff=new Set();mkSaveOff();try{localStorage.setItem('shamsDuplex',on?'1':'0')}catch(e){}shRender()}
+let mkCache={key:'',pages:[]};
+function mkPages(){
+ const L=mkItems(),key=L.map(x=>x.id).join(',')+'|'+mkPer;
+ if(mkCache.key===key)return mkCache.pages;
+ const P=[];let box=document.getElementById('mkMeasure');
+ if(!box){box=document.createElement('div');box.id='mkMeasure';box.style.cssText='position:fixed;left:-9999px;top:0;visibility:hidden';document.body.appendChild(box)}
+ const fits=(items,start,kind)=>{box.innerHTML=mkSheet(items,start,true,1,1,kind);const g=box.querySelector('.fl-grid');return g.scrollHeight<=g.clientHeight+1&&[...g.children].every(c=>c.scrollHeight<=c.clientHeight+1)};
+ let k=0;
+ while(k<L.length){
+  const kind=L[k].type==='word'?'w':'c',cur=[];
+  while(k<L.length&&(L[k].type==='word'?'w':'c')===kind&&cur.length<mkPer){
+   cur.push(L[k]);
+   if(cur.length>1&&!fits(cur,P.reduce((a,q)=>a+q.items.length,0),kind)){cur.pop();break}
+   k++;
+  }
+  if(!cur.length){cur.push(L[k]);k++}
+  P.push({start:P.reduce((a,q)=>a+q.items.length,0),items:cur,kind});
+ }
+ box.innerHTML='';mkCache={key,pages:P};return P;
+}
 function shRender(){
  mkList();
  const tt=document.querySelector('.mk-tt small');if(tt)tt.textContent=mkSel.length?mkSel.length+' words picked':'Printable word pages: every page is words and chunks, front and back';
@@ -1685,8 +1716,9 @@ function shRender(){
  if(mkIdx>=P.length)mkIdx=P.length-1;if(mkIdx<0)mkIdx=0;
  v.innerHTML=`<div class="sh-bar">
  <div class="sh-nav">${P.length>1?`<button class="icon-btn" onclick="mkIdx--;shRender()" ${mkIdx===0?'disabled':''} aria-label="Previous sheet">${ico('back')}</button><span>Sheet ${mkIdx+1} of ${P.length}</span><button class="icon-btn" onclick="mkIdx++;shRender()" ${mkIdx>=P.length-1?'disabled':''} aria-label="Next sheet"><svg class="ico" style="transform:scaleX(-1)" aria-hidden="true"><use href="#i-back"/></svg></button>`:''}</div></div>
- <div class="sh-pick" role="group" aria-label="Choose papers">${Array.from({length:Math.ceil(P.length/2)},(_,k)=>`<label class="${mkOff.has(k)?'':'on'}"><input type="checkbox" ${mkOff.has(k)?'':'checked'} onchange="mkTick(${k},this.checked)">Paper ${k+1}<small>front p${2*k+1}${2*k+2<=P.length?' · back p'+(2*k+2):''}</small></label>`).join('')}<button type="button" class="ghost" onclick="mkAll(true)">All</button><button type="button" class="ghost" onclick="mkAll(false)">None</button></div>
- <div class="sh-paper"><div class="sh-scale">${mkSheet(P[mkIdx].items,P[mkIdx].start,mkSide==='front',mkIdx+1,P.length)}</div></div>`;
+ <div class="sh-duplex" role="group" aria-label="Print sides"><button type="button" class="${mkDuplex?'on':''}" onclick="mkSetDuplex(true)"><b>وش وظهر</b><small>Both sides</small></button><button type="button" class="${mkDuplex?'':'on'}" onclick="mkSetDuplex(false)"><b>وش بس</b><small>One side</small></button></div>
+ <div class="sh-pick" role="group" aria-label="Choose what to print">${Array.from({length:mkUnits()},(_,k)=>{const a=P[mkDuplex?2*k:k],b=mkDuplex?P[2*k+1]:null,nm=q=>q.kind==='w'?'words':'chunks';return `<label class="${mkOff.has(k)?'':'on'}"><input type="checkbox" ${mkOff.has(k)?'':'checked'} onchange="mkTick(${k},this.checked)">${mkDuplex?'Paper':'Page'} ${k+1}<small>${mkDuplex?`front: ${nm(a)} · back: ${b?nm(b):'blank'}`:nm(a)}</small></label>`}).join('')}<button type="button" class="ghost" onclick="mkAll(true)">All</button><button type="button" class="ghost" onclick="mkAll(false)">None</button></div>
+ <div class="sh-paper"><div class="sh-scale">${mkSheet(P[mkIdx].items,P[mkIdx].start,true,mkIdx+1,P.length,P[mkIdx].kind)}</div></div>`;
  mkFit();
 }
 function mkFit(){if(!mkOpen)return;const w=document.querySelector('.sh-paper'),s=document.querySelector('.sh-scale');if(!w||!s)return;const k=Math.min(1,(w.clientWidth-2)/794);s.style.transform=`scale(${k})`;s.style.height=(1123*k)+'px';s.style.width=(794*k)+'px'}
@@ -1694,7 +1726,7 @@ addEventListener('resize',()=>{if(current===-5)mkFit()});
 function mkHTML(){
  const C=mkChosen();if(!C.length){voiceToast('Tick at least one sheet.','mkempty'+Date.now());return ''}
  const n=mkPages().length;
- return C.map(o=>mkSheet(o.p.items,o.p.start,true,o.k+1,n)).join('')
+ return C.map(o=>mkSheet(o.p.items,o.p.start,true,o.k+1,n,o.p.kind)).join('')
 }
 function mkPrint(){
  const s=mkHTML();if(!s)return;
