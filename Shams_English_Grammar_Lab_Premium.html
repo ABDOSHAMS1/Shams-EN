@@ -1221,8 +1221,11 @@ function bdCardHTML(x){
 function bdRenderItems(){
  const q=bdQuery.toLowerCase().trim(),root=document.getElementById('bdItems');if(!root)return;
  const list=bdData.filter(x=>(bdActive==='all'||x.type===bdActive)&&(!q||`${x.en} ${x.ar||''} ${x.msa||''} ${x.ex||''}`.toLowerCase().includes(q)));
- root.innerHTML=list.length?list.map(bdCardHTML).join(''):'<p class="muted">Nothing here yet. Add something above.</p>';
+ const sig=bdActive+'|'+q;if(sig!==bdSig){bdSig=sig;bdLimit=60}
+ const shown=list.slice(0,bdLimit);
+ root.innerHTML=list.length?shown.map(bdCardHTML).join('')+(list.length>shown.length?`<button type="button" class="ghost" style="grid-column:1/-1;margin:8px 0" onclick="bdLimit+=120;bdRenderItems()">Show more (${list.length-shown.length} left)</button>`:''):'<p class="muted">Nothing here yet. Add something above.</p>';
 }
+let bdLimit=60,bdSig='';
 function bdRead(id,n){
  const x=bdById(id);if(!x)return;
  x.reads=(x.reads===n)?n-1:n;
@@ -1706,18 +1709,16 @@ function mkPages(){
  const measure=secs=>{box.innerHTML=mkSheet(secs,1,1,0);const b=box.querySelector('.fl-body'),gs=[...b.querySelectorAll('.fl-grid')],hs=[...b.querySelectorAll('.fl-h')];
   const nat=gs.reduce((a,g)=>a+g.scrollHeight,0)+hs.reduce((a,x)=>a+x.offsetHeight,0)+8*(gs.length+hs.length-1);
   return {ok:nat<=b.clientHeight&&gs.every(g=>[...g.children].every(c=>c.scrollHeight<=c.clientHeight+1)),ratio:nat/b.clientHeight}};
- const P=[];let idx=0,secs=[],cnt=0,last=0;
- const flush=()=>{if(secs.length){P.push({secs,kinds:secs.map(s=>s.kind),fill:cnt>=mkPer?1:last});secs=[];cnt=0;last=0}};
- for(const x of L){
-  const kind=mkKind(x);
-  const trial=secs.map(s=>({kind:s.kind,start:s.start,items:s.items.slice()}));
-  const t=trial[trial.length-1];
-  if(t&&t.kind===kind)t.items.push(x);else trial.push({kind,start:idx,items:[x]});
-  if(cnt<mkPer&&(secs.length===0||measure(trial).ok)){secs=trial;cnt++;if(secs.length>1||cnt>1)last=measure(secs).ratio;}
-  else{flush();secs=[{kind,start:idx,items:[x]}];cnt=1;last=measure(secs).ratio}
-  idx++;
+ const P=[];let idx=0;
+ const take=(from,n)=>{const out=[];for(let k=from;k<from+n;k++){const kind=mkKind(L[k]),t=out[out.length-1];if(t&&t.kind===kind)t.items.push(L[k]);else out.push({kind,start:k,items:[L[k]]})}return out};
+ while(idx<L.length){
+  let lo=1,hi=Math.min(mkPer,L.length-idx);
+  if(hi>1&&measure(take(idx,hi)).ok)lo=hi;
+  else while(lo<hi-1){const mid=(lo+hi)>>1;if(measure(take(idx,mid)).ok)lo=mid;else hi=mid}
+  const secs=take(idx,lo),m=measure(secs);
+  P.push({secs,kinds:secs.map(s=>s.kind),fill:lo>=mkPer?1:m.ratio});idx+=lo;
  }
- flush();box.innerHTML='';mkCache={key,pages:P};return P;
+ box.innerHTML='';mkCache={key,pages:P};return P;
 }
 function shRender(){
  mkList();
