@@ -565,6 +565,9 @@ html[data-view="words"] #tabs{order:5;flex-basis:auto}
 .fc-n{position:absolute;left:6px;top:6px;width:16px;height:16px;border-radius:50%;background:linear-gradient(180deg,#FFCB6B,#F2A93B);color:#2A1A00;font-size:8.5px;font-weight:700;display:grid;place-items:center}
 .fc-w{font-family:var(--display);font-weight:700;font-size:var(--fs);line-height:1.2;color:#1B2340;overflow-wrap:anywhere}
 .fc-a{font-size:calc(var(--fs) - 1px);line-height:1.3;color:#3A4260;text-align:right;overflow-wrap:anywhere}
+.mk-item.printed{opacity:.55}
+.sh-log{margin:12px 0;font-size:13.5px}.sh-log summary{cursor:pointer}.sh-log p{margin:6px 0}.sh-log input{margin-inline-end:8px}#mkOldPrev{margin-inline-start:8px;font-weight:700}
+.sh-ask,.sh-hist{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.sh-hist span{padding:4px 10px;border:1px solid var(--line);border-radius:99px}
 .sh-duplex{display:flex;gap:8px;margin:12px 0 4px;flex-wrap:wrap}.sh-duplex button{display:flex;flex-direction:column;align-items:center;padding:8px 18px;border:2px solid #d9d9ee;border-radius:12px;background:#fff;cursor:pointer;min-width:120px}.sh-duplex button.on{border-color:#2f2bd6;background:#eceaff}.sh-duplex b{font-size:15px}.sh-duplex small{font-size:11px;opacity:.7}
 .fc-k{border:1.5px solid #E4E2F7;background:linear-gradient(180deg,#F7F6FF,#FBFAFF)}.fc-k .fc-w{color:#4A4F86;font-weight:600}.fc-k .fc-a{color:#7A7FA8}.fc-k .fc-w::first-letter{text-transform:uppercase}.fc-t{display:block;text-align:right;margin:-2px 0 1px;font-size:7.5px;letter-spacing:.06em;text-transform:uppercase;color:#A3A6CC;font-weight:700}
 .fl-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden}
@@ -1333,7 +1336,7 @@ function homeReminderHTML(){
 }
 
 /* ===== Repo sync: saves progress + board to a GitHub repo ===== */
-const SYNC_KEYS=['shamsGrammarDone','shamsSavedChunks','shamsConfusionStudy','englishBoardData','shamsBoardLast'];
+const SYNC_KEYS=['shamsGrammarDone','shamsSavedChunks','shamsConfusionStudy','englishBoardData','shamsBoardLast','shamsPrinted'];
 let applyingRemote=false,pushTimer=null,pushing=false,pushAgain=false;
 const _setItem=Storage.prototype.setItem;
 Storage.prototype.setItem=function(k,v){
@@ -1350,7 +1353,7 @@ function snapshot(){
  const g=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
  return {app:'shams-grammar-lab',version:2,updatedAt:Number(localStorage.getItem('shamsLocalUpdated')||Date.now()),
   grammar:{completed:g('shamsGrammarDone')||[],savedChunks:g('shamsSavedChunks')||[],confusionStudy:g('shamsConfusionStudy')||{}},
-  board:g('englishBoardData')||bdData,boardLast:localStorage.getItem('shamsBoardLast')||''};
+  board:g('englishBoardData')||bdData,printed:g('shamsPrinted')||[],boardLast:localStorage.getItem('shamsBoardLast')||''};
 }
 async function gh(c,method,body){
  const url=`https://api.github.com/repos/${c.owner}/${c.repo}/contents/${c.path.split('/').map(encodeURIComponent).join('/')}`+(method==='GET'?`?ref=${encodeURIComponent(c.branch)}`:'');
@@ -1373,6 +1376,7 @@ async function pullRepo(manual){
     localStorage.setItem('shamsConfusionStudy',JSON.stringify(remote.grammar.confusionStudy||{}));
     localStorage.setItem('englishBoardData',JSON.stringify(remote.board||[]));
     localStorage.setItem('shamsBoardLast',remote.boardLast||'');
+    if(remote.printed)localStorage.setItem('shamsPrinted',JSON.stringify(remote.printed));
     localStorage.setItem('shamsLocalUpdated',String(remote.updatedAt));
    }finally{applyingRemote=false}
    completed=remote.grammar.completed||[];bdData=remote.board||[];bdNormalize();packSync();
@@ -1507,9 +1511,10 @@ function showBoard(){
   <input type="file" id="qaCam" accept="image/*" capture="environment" hidden onchange="qaPhoto(this)">
   <div class="qa-status" id="qaStatus" role="status" aria-live="polite"></div><div id="qaShotWrap"></div><div class="qa-chips" id="qaChips"></div><div class="qa-result" id="qaResult"></div>
  </section>
- <section class="card maker${mkOpen?' open':''}" id="sheets"><button type="button" class="mk-toggle" aria-expanded="${mkOpen}" aria-controls="mkBody" onclick="mkToggleOpen()"><span class="mk-ic">${ico('print')}</span><span class="mk-tt"><b>Make a study sheet</b><small>${mkSel.length?mkSel.length+' words picked':'Printable word pages: every page is words and chunks, front and back'}</small></span><span class="mk-arrow">${ico('chev')}</span></button>
+ <section class="card maker${mkOpen?' open':''}" id="sheets"><button type="button" class="mk-toggle" aria-expanded="${mkOpen}" aria-controls="mkBody" onclick="mkToggleOpen()"><span class="mk-ic">${ico('print')}</span><span class="mk-tt"><b>Make a study sheet</b><small>${mkItems().length?mkItems().length+' words picked':'Printable word pages: every page is words and chunks, front and back'}</small></span><span class="mk-arrow">${ico('chev')}</span></button>
  <div class="mk-body" id="mkBody"><div class="mk-inner"><p class="muted small" style="margin:14px 0 0">Tap words in the order you want them. The front shows each word with a chunk that uses it; the back shows examples, simplest first. Print double-sided and cut along the dashed lines to get flashcards.</p>
- <div class="mk-tools"><input type="search" placeholder="Find a word" value="${esc(mkQ)}" oninput="mkQ=this.value;mkList()"><button type="button" onclick="mkAuto()">${ico('plus')}Pick words to practise</button><button type="button" class="ghost" onclick="mkClear()">Clear</button></div>
+ <div class="mk-tools"><input type="search" placeholder="Find a word" value="${esc(mkQ)}" oninput="mkQ=this.value;mkList()"><button type="button" onclick="mkAuto()">${ico('plus')}Pick words to practise</button><button type="button" onclick="mkAllNew()">${ico('plus')}كل اللي ما اتطبعش</button><button type="button" class="ghost" onclick="mkClear()">Clear</button></div>
+ <div id="mkLog"></div>
  <div class="mk-pick" id="mkList"></div>
  <div class="mk-foot"><span id="mkCount"></span><div class="sh-side" role="group" aria-label="Cards per sheet">${[[10,'10 big'],[20,'20'],[30,'30'],[40,'40'],[50,'50'],[60,'60'],[70,'70'],[80,'80'],[100,'100']].map(([n,t])=>`<button class="${mkPer===n?'on':''}" data-n="${n}" onclick="mkPer=${n};mkIdx=0;showBoardSheetsOnly()">${t}</button>`).join('')}<span class="sh-lbl">max per page</span><input type="number" class="sh-num" id="mkCustom" min="4" max="150" placeholder="any" value="${[10,20,30,40,50,60,70,80,100].includes(mkPer)?'':mkPer}" aria-label="Custom number of cards per sheet" onchange="mkSetPer(this.value)"></div><button type="button" onclick="mkSaveSet()">Save</button><button type="button" onclick="mkDownload()">Download</button><button class="primary" onclick="mkPrint()">${ico('print')}Print</button></div>
  <div id="shView"></div></div></div></section>
@@ -1636,16 +1641,38 @@ const mkSave=()=>{try{localStorage.setItem('shamsSheetSel',JSON.stringify(mkSel)
 const LINK_ORDER=['Addition','Contrast','Reason','Result','Purpose','Condition','Order','Example','Clarify','Emphasis','Opinion','Summary'];
 const mkLink=x=>(window.LINKS&&window.LINKS[(x.en||'').toLowerCase()])||'';
 const mkKind=x=>mkLink(x)?'k':x.type==='word'?'w':'c';
-const mkItems=()=>{mkSel=mkSel.filter(id=>bdById(id));const L=mkSel.map(bdById);const lo=x=>{const i=LINK_ORDER.indexOf(mkLink(x));return i<0?99:i};
+/* ===== Print log: what was already printed is never printed again, numbering continues ===== */
+const mkLoad=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const mkLog=()=>mkLoad('shamsPrinted',[]);
+const mkNorm=t=>(t||'').toLowerCase().trim();
+function mkDone(){const m=new Map();mkLog().forEach((b,i)=>b.items.forEach(([id,en,n])=>{const v={n,batch:i+1};m.set(id,v);m.set('t:'+en,v)}));return m}
+const mkWas=(x,m)=>m.get(x.id)||m.get('t:'+mkNorm(x.en));
+const mkBase=()=>mkLog().reduce((a,b)=>b.items.reduce((c,i)=>Math.max(c,i[2]),a),0);
+const mkDay=t=>{const d=new Date(t);return d.getDate()+'/'+(d.getMonth()+1)};
+function mkRecord(items){if(!items.length)return;const L=mkLog();L.push({t:Date.now(),items});localStorage.setItem('shamsPrinted',JSON.stringify(L));localStorage.removeItem('shamsPrintPending');mkIdx=0;mkOff=new Set();mkSaveOff();shRender()}
+function mkConfirmPrint(yes){const p=mkLoad('shamsPrintPending',null);if(yes&&p){const m=mkDone();mkRecord(p.filter(([id,en])=>!m.get(id)&&!m.get('t:'+en)))}else{localStorage.removeItem('shamsPrintPending');shRender()}}
+function mkOldPreview(v){const el=document.getElementById('mkOldPrev');if(!el)return;const L=mkItems(),n=Math.round(Number(v)),b=mkBase(),x=L[n-b-1];el.textContent=x?`رقم ${n} هي: ${x.en}`:v?`اكتب رقم من ${b+1} لحد ${b+L.length}`:''}
+function mkMarkOld(){const L=mkItems(),b=mkBase(),n=Math.round(Number(document.getElementById('mkOldN').value))-b;
+ if(!(n>=1&&n<=L.length)){mkOldPreview(document.getElementById('mkOldN').value||'0');return}
+ if(!confirm(`هعلّم من رقم ${b+1} لحد ${b+n} إنهم اتطبعوا. آخر كلمة: ${L[n-1].en}`))return;
+ mkRecord(L.slice(0,n).map((x,k)=>[x.id,mkNorm(x.en),b+k+1]))}
+function mkUndoPrint(){const L=mkLog();if(!L.length||!confirm('أشيل علامة "اتطبعت" من آخر طبعة؟'))return;L.pop();localStorage.setItem('shamsPrinted',JSON.stringify(L));mkIdx=0;shRender()}
+function mkAllNew(){const m=mkDone();bdData.forEach(x=>{if(!mkWas(x,m)&&!mkSel.includes(x.id))mkSel.push(x.id)});mkSave();shRender()}
+function mkLogHTML(){const L=mkLog(),p=mkLoad('shamsPrintPending',null),b=mkBase();
+ return `<div class="sh-log" dir="rtl" lang="ar">${p?`<div class="sh-ask"><b>الورق طلع من الطابعة؟ (${p.length} كلمة)</b><button type="button" class="primary" onclick="mkConfirmPrint(true)">أيوه، علّمهم اتطبعوا</button><button type="button" class="ghost" onclick="mkConfirmPrint(false)">لأ</button></div>`:''}
+ ${L.length?`<div class="sh-hist">${L.map((q,i)=>`<span>✓ طبعة ${i+1} (من ${q.items[0][2]} لـ ${q.items[q.items.length-1][2]}، يوم ${mkDay(q.t)})</span>`).join('')}<button type="button" class="ghost" onclick="mkUndoPrint()">تراجع عن آخر طبعة</button></div>`:''}
+ <details><summary>طبعت ورق قبل كده؟ علّمه هنا</summary><p>اختار نفس الكلمات اللي طبعتها، واكتب آخر رقم مطبوع على الورق، واتأكد إن الكلمة اللي هتظهر هي نفس اللي على ورقك.</p><input type="number" id="mkOldN" class="sh-num" min="${b+1}" placeholder="آخر رقم" oninput="mkOldPreview(this.value)"><button type="button" onclick="mkMarkOld()">علّمهم اتطبعوا</button><span id="mkOldPrev" dir="auto"></span></details></div>`}
+const mkItems=()=>{mkSel=mkSel.filter(id=>bdById(id));const done=mkDone(),L=mkSel.map(bdById).filter(x=>!mkWas(x,done));const lo=x=>{const i=LINK_ORDER.indexOf(mkLink(x));return i<0?99:i};
  return [...L.filter(x=>mkKind(x)==='w'),...L.filter(x=>mkKind(x)==='c'),...L.filter(x=>mkKind(x)==='k').sort((a,b)=>lo(a)-lo(b))]};
 let mkDuplex=true;try{mkDuplex=localStorage.getItem('shamsDuplex')!=='0'}catch(e){}
-function mkToggle(id){const k=mkSel.indexOf(id);if(k>=0)mkSel.splice(k,1);else mkSel.push(id);mkSave();mkIdx=Math.min(mkIdx,Math.max(0,Math.ceil(mkSel.length/mkPer)-1));shRender()}
-function mkAuto(){const pick=bdData.filter(x=>x.reads<BD_GOAL&&!mkSel.includes(x.id)).slice(0,Math.max(0,mkPer-mkSel.length%mkPer||mkPer));mkSel.push(...pick.map(x=>x.id));mkSave();shRender()}
+function mkToggle(id){const x=bdById(id),was=x&&mkWas(x,mkDone());if(was){voiceToast(`اتطبعت قبل كده برقم ${was.n}`,'mkwas'+Date.now());return}const k=mkSel.indexOf(id);if(k>=0)mkSel.splice(k,1);else mkSel.push(id);mkSave();mkIdx=Math.min(mkIdx,Math.max(0,Math.ceil(mkSel.length/mkPer)-1));shRender()}
+function mkAuto(){const m=mkDone(),have=mkItems().length,pick=bdData.filter(x=>x.reads<BD_GOAL&&!mkSel.includes(x.id)&&!mkWas(x,m)).slice(0,mkPer-have%mkPer);mkSel.push(...pick.map(x=>x.id));mkSave();shRender()}
 function mkClear(){mkSel=[];mkSave();mkIdx=0;shRender()}
 function mkList(){
  const el=document.getElementById('mkList');if(!el)return;
  const q=mkQ.toLowerCase().trim(),L=bdData.filter(x=>!q||`${x.en} ${x.msa||''} ${x.ar||''}`.toLowerCase().includes(q));
- el.innerHTML=L.length?L.map(x=>{const n=mkSel.indexOf(x.id);return `<button type="button" class="mk-item${n>=0?' on':''}" aria-pressed="${n>=0}" onclick="mkToggle('${x.id}')"><span class="mk-n">${n>=0?n+1:'+'}</span><span class="mk-t">${esc(x.en)}</span><span class="mk-k">${x.type==='word'?'word':x.type}</span></button>`}).join(''):'<p class="muted small">No match.</p>';
+ const done=mkDone(),now=mkItems().map(y=>y.id),base=mkBase();
+ el.innerHTML=L.length?L.map(x=>{const was=mkWas(x,done);if(was)return `<button type="button" class="mk-item printed" onclick="mkToggle('${x.id}')"><span class="mk-n">✓</span><span class="mk-t">${esc(x.en)}</span><span class="mk-k">printed #${was.n}</span></button>`;const i=now.indexOf(x.id),n=i<0?-1:base+i;return `<button type="button" class="mk-item${n>=0?' on':''}" aria-pressed="${n>=0}" onclick="mkToggle('${x.id}')"><span class="mk-n">${n>=0?n+1:'+'}</span><span class="mk-t">${esc(x.en)}</span><span class="mk-k">${x.type==='word'?'word':x.type}</span></button>`}).join(''):'<p class="muted small">No match.</p>';
 }
 /* a chunk that uses the word: another saved phrase containing it, else its shortest example */
 function mkChunk(x){
@@ -1687,11 +1714,12 @@ function mkFlowLook(kind){const n=mkPer,w=kind==='w';
  return {cols,fs}}
 const MK_NAME={w:'Words',c:'Chunks',k:'Connections'};
 function mkSheet(secs,no,total,fill){
+ const base=mkBase(),nums=secs.length?`#${base+secs[0].start+1}–${base+secs[secs.length-1].start+secs[secs.length-1].items.length}`:'';
  const names=secs.map(s=>MK_NAME[s.kind]).join(' + ');
  const meta=mkDuplex?`Paper ${Math.ceil(no/2)} · ${no%2?'Front':'Back'}`:`Page ${no}`;
  const body=secs.map(s=>{const L=mkFlowLook(s.kind);
-  return (secs.length>1?`<div class="fl-h">${MK_NAME[s.kind]}</div>`:'')+`<div class="sp-grid fl-grid" style="grid-template-columns:repeat(${L.cols},minmax(0,1fr));--fs:${L.fs}px;--g:${s.items.length}">${s.items.map((x,k)=>mkFlowCard(x,s.start+k+1)).join('')}</div>`}).join('');
- return `<section class="sheet-page flow"><header><div class="sp-brand"><span class="sp-sun"></span>Shams English</div><div class="sp-meta">${names} · ${meta} · ${no} of ${total}</div></header><div class="fl-body${fill>=0.8?' stretch':''}">${body}</div><footer>Say each one out loud, then make your own sentence with it.</footer></section>`;
+  return (secs.length>1?`<div class="fl-h">${MK_NAME[s.kind]}</div>`:'')+`<div class="sp-grid fl-grid" style="grid-template-columns:repeat(${L.cols},minmax(0,1fr));--fs:${L.fs}px;--g:${s.items.length}">${s.items.map((x,k)=>mkFlowCard(x,base+s.start+k+1)).join('')}</div>`}).join('');
+ return `<section class="sheet-page flow"><header><div class="sp-brand"><span class="sp-sun"></span>Shams English</div><div class="sp-meta"><b>Print ${mkLog().length+1} · ${mkDay(Date.now())} · ${nums}</b> · ${names} · ${meta} · ${no} of ${total}</div></header><div class="fl-body${fill>=0.8?' stretch':''}">${body}</div><footer>Say each one out loud, then make your own sentence with it.</footer></section>`;
 }
 let mkOff=new Set();try{mkOff=new Set(JSON.parse(localStorage.getItem('shamsSheetOff')||'[]'))}catch(e){}
 function mkSaveOff(){try{localStorage.setItem('shamsSheetOff',JSON.stringify([...mkOff]))}catch(e){}}
@@ -1702,7 +1730,7 @@ function mkChosen(){return mkPages().map((p,k)=>({p,k})).filter(o=>!mkOff.has(mk
 function mkSetDuplex(on){mkDuplex=on;mkOff=new Set();mkSaveOff();try{localStorage.setItem('shamsDuplex',on?'1':'0')}catch(e){}shRender()}
 let mkCache={key:'',pages:[]};
 function mkPages(){
- const L=mkItems(),key=L.map(x=>x.id).join(',')+'|'+mkPer;
+ const L=mkItems(),key=L.map(x=>x.id).join(',')+'|'+mkPer+'|'+mkBase()+'|'+mkLog().length;
  if(mkCache.key===key)return mkCache.pages;
  let box=document.getElementById('mkMeasure');
  if(!box){box=document.createElement('div');box.id='mkMeasure';box.style.cssText='position:fixed;left:-9999px;top:0;visibility:hidden';document.body.appendChild(box)}
@@ -1722,8 +1750,9 @@ function mkPages(){
 }
 function shRender(){
  mkList();
- const tt=document.querySelector('.mk-tt small');if(tt)tt.textContent=mkSel.length?mkSel.length+' words picked':'Printable word pages: every page is words and chunks, front and back';
- const c=document.getElementById('mkCount');if(c)c.textContent=mkSel.length?`${mkSel.length} selected · ${Math.ceil(mkSel.length/mkPer)} sheet${Math.ceil(mkSel.length/mkPer)>1?'s':''}`:'Nothing selected yet';
+ const tt=document.querySelector('.mk-tt small');const N=mkItems().length,lg=document.getElementById('mkLog');if(lg)lg.innerHTML=mkLogHTML();
+ if(tt)tt.textContent=N?N+' words picked':'Printable word pages: every page is words and chunks, front and back';
+ const c=document.getElementById('mkCount');if(c)c.textContent=N?`${N} new selected · #${mkBase()+1} to #${mkBase()+N}`:'Nothing selected yet';
  const v=document.getElementById('shView');if(!v)return;
  const P=mkPages();
  if(!P.length){v.innerHTML='<p class="muted small" style="margin:14px 2px 0">Tap words above in the order you want them on the sheet, or use “Pick words to practise”.</p>';return}
@@ -1742,16 +1771,17 @@ function mkHTML(){
  const n=mkPages().length;
  return C.map(o=>mkSheet(o.p.secs,o.k+1,n,o.p.fill)).join('')
 }
+function mkPending(){const b=mkBase(),items=[];mkChosen().forEach(o=>o.p.secs.forEach(s=>s.items.forEach((x,k)=>items.push([x.id,mkNorm(x.en),b+s.start+k+1]))));localStorage.setItem('shamsPrintPending',JSON.stringify(items));shRender()}
 function mkPrint(){
  const s=mkHTML();if(!s)return;
  let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a)}
- a.innerHTML=s;setTimeout(()=>window.print(),80);
+ a.innerHTML=s;setTimeout(()=>{window.print();mkPending()},80);
 }
 function mkDownload(){
  const s=mkHTML();if(!s)return;
  const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
  const doc='<!doctype html><html><head><meta charset="utf-8"><title>Shams study sheets</title><style>'+css+'\n#printArea{display:block!important;position:static!important}body>*:not(#printArea){display:none!important}body{background:#fff}</style></head><body><div id="printArea">'+s+'</div></body></html>';
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([doc],{type:'text/html'}));a.download='shams-study-sheets.html';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([doc],{type:'text/html'}));a.download='shams-study-sheets.html';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);mkPending();
 }
 function mkSaveSet(){try{localStorage.setItem('shamsSheetSet',JSON.stringify({sel:mkSel,per:mkPer,off:[...mkOff]}));voiceToast('Saved. Your picks and sheets are remembered.','mksv'+Date.now())}catch(e){}}
 function showBoardSheetsOnly(){const ci=document.getElementById('mkCustom');if(ci)ci.value=[10,20,30,40,50,60,70,80,100].includes(mkPer)?'':mkPer;document.querySelectorAll('.mk-foot .sh-side button').forEach(b=>b.classList.toggle('on',Number(b.dataset.n)===mkPer));shRender()}
