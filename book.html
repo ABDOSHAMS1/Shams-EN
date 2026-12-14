@@ -150,6 +150,15 @@ aside li span{color:var(--soft);font-size:.85rem}
 .meaning{font-size:1.15rem;margin:.5rem 0;border-top:1px solid var(--line);padding-top:.6rem}
 @media(max-width:30rem){header{display:grid;grid-template-columns:1fr auto}nav{grid-row:2;grid-column:1/-1}#theme{grid-row:1;grid-column:2}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.addbook{margin-bottom:.75rem}.addbook summary{display:inline-flex;align-items:center;gap:.3rem;cursor:pointer;font-size:.85rem;color:var(--soft);list-style:none;padding:.2rem .6rem;border-radius:99px;border:1px solid var(--line)}.addbook summary::-webkit-details-marker{display:none}.addbook .ar{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .2s}.addbook[open] .ar{transform:rotate(180deg)}.addbook .drop{margin-top:.6rem}
+.s.mark{box-shadow:-3px 0 0 var(--blue);padding-left:.4rem;margin-left:-.4rem}
+#rmx{display:none}
+body.rm header,body.rm .shelf,body.rm .addbook,body.rm .note,body.rm aside,body.rm .bar>*:not(.grow):not(#rm):not(#smaller):not(#bigger){display:none!important}
+body.rm main{max-width:none;padding:0}
+body.rm .layout{display:block}
+body.rm .bar{position:fixed;top:.5rem;right:.5rem;z-index:5;background:var(--sheet);padding:.3rem;border-radius:99px;box-shadow:var(--lift);opacity:.35;transition:opacity .2s}body.rm .bar:hover,body.rm .bar:focus-within{opacity:1}body.rm .bar .grow{display:none}
+body.rm .page{min-height:100vh;border-radius:0;box-shadow:none;padding:clamp(1.25rem,6vw,5rem) clamp(1rem,8vw,8rem) 6rem}
+body.rm .pager{position:fixed;bottom:0;left:0;right:0;background:var(--sheet);padding:.5rem;justify-content:center;border-top:1px solid var(--line);margin:0}
 </style>
 </head>
 <body>
@@ -161,13 +170,14 @@ aside li span{color:var(--soft);font-size:.85rem}
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3m-7 0 1 13h8l1-13"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></symbol>
 </svg>
 
 <header>
   <a class="brand" href="#home">Shams Reading Room</a>
   <nav aria-label="الأقسام">
-    <a href="vocab100.html">١٠٠ كلمة</a><a href="#book" data-nav="book"><svg><use href="#i-book"/></svg>الكتاب</a>
+    <a href="#book" data-nav="book"><svg><use href="#i-book"/></svg>الكتاب</a>
     <a href="Shams_English_Grammar_Lab_Premium.html"><svg><use href="#i-pen"/></svg>الجرامر</a>
     <a href="Shams_English_Grammar_Lab_Premium.html?view=words"><svg><use href="#i-star"/></svg>كلماتي <span class="badge" id="count">0</span></a>
   </nav>
@@ -192,6 +202,7 @@ aside li span{color:var(--soft);font-size:.85rem}
       <button data-book="secret" aria-pressed="true"><b>The Secret</b><span>من نسختك أنت</span></button>
       <button data-book="thinketh" aria-pressed="false"><b>As a Man Thinketh</b><span>James Allen · ترشيحي، وجاهز للقراءة</span></button>
     </div>
+    <details class="addbook" id="addbook"><summary>إضافة كتاب <svg class="ar"><use href="#i-chev"/></svg></summary>
     <div class="drop" id="drop">
       <p><strong id="dropTitle">ضيف نسختك من الكتاب</strong><span id="dropText">اختار ملف PDF أو TXT من جهازك. الملف بيفضل على جهازك ومش بيترفع على أي مكان.</span></p>
       <div class="row" style="margin:0">
@@ -199,10 +210,11 @@ aside li span{color:var(--soft);font-size:.85rem}
         <button class="btn ghost" id="removeBook" hidden>شيل الكتاب</button>
       </div>
       <input type="file" id="file" accept=".pdf,.txt,application/pdf,text/plain" hidden>
-    </div>
+    </div></details>
     <p class="note" style="margin-bottom:.5rem">السماعة بعد كل جملة: ضغطة تسمّعك، وضغطتين تجيب معناها. أو حدّد أي جزء من الكلام.</p>
     <div class="bar">
       <span class="grow" id="bookName"></span>
+      <button class="btn" id="rm">قراءة بملء الشاشة</button>
       <button class="btn ghost" id="boxes" aria-pressed="false">مربعات حوالين الكلمات</button>
       <button class="btn ghost" id="smaller" aria-label="صغّر الخط">A−</button>
       <button class="btn ghost" id="bigger" aria-label="كبّر الخط">A+</button>
@@ -550,10 +562,11 @@ function renderPage(){
     });
     return p;
   }));
+  markSentence();
   $('num').value=pageNo+1;$('num').max=book.pages.length;$('total').textContent=book.pages.length;
   $('prev').disabled=pageNo===0;$('next').disabled=pageNo===book.pages.length-1;
   const own=!!book.name,builtin=current==='thinketh';
-  $('drop').hidden=builtin;
+  $('addbook').hidden=builtin;
   document.querySelectorAll('[data-book]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.book===current));
   $('bookName').textContent=builtin?'As a Man Thinketh':own?book.name:'صفحة تجريبية';
   $('dropTitle').textContent=own?'كتابك جاهز':'ضيف نسختك من الكتاب';
@@ -563,7 +576,7 @@ function renderPage(){
   store.set('shamsBookCurrent',current);
   refresh();
 }
-function go(n){pageNo=n;renderPage();$('page').scrollIntoView({block:'start'})}
+function go(n){if(n!==pageNo)store.set(sentKey(),{page:n,n:0});pageNo=n;renderPage();$('page').scrollIntoView({block:'start'})}
 
 /* Shelf */
 let current='secret',mySecret={name:'',pages:[SAMPLE]},thinketh=null;
@@ -689,6 +702,33 @@ $('bigger').onclick=()=>setSize(.1);$('smaller').onclick=()=>setSize(-.1);setSiz
 const setBoxes=on=>{$('page').classList.toggle('boxed',on);$('boxes').setAttribute('aria-pressed',on);$('boxes').textContent=on?'اخفي المربعات':'مربعات حوالين الكلمات';store.set('shamsBookBoxes',on)};
 $('boxes').onclick=()=>setBoxes(!$('page').classList.contains('boxed'));setBoxes(store.get('shamsBookBoxes',false));
 const setTheme=t=>document.documentElement.dataset.theme=t;
+/* Reading mode: fullscreen, dark, remembers the sentence you stopped at */
+let rmPrev=null;
+function sentKey(){return posKey()+'Sent'}
+function markSentence(){
+  const saved=store.get(sentKey(),null);document.querySelectorAll('.s.mark').forEach(x=>x.classList.remove('mark'));
+  if(!saved||saved.page!==pageNo)return;
+  const s=$('page').querySelectorAll('.s')[saved.n];if(!s)return;
+  s.classList.add('mark');if(saved.n>0)s.scrollIntoView({block:'center'});
+}
+let sentT=0;
+addEventListener('scroll',()=>{clearTimeout(sentT);sentT=setTimeout(()=>{
+  if($('book').hidden)return;const all=$('page').querySelectorAll('.s');let n=0;
+  for(let i=0;i<all.length;i++){if(all[i].getBoundingClientRect().bottom>60){n=i;break}n=i}
+  store.set(sentKey(),{page:pageNo,n});document.querySelectorAll('.s.mark').forEach(x=>x.classList.remove('mark'));all[n]&&all[n].classList.add('mark');
+},350)},{passive:true});
+function rmOn(on){
+  if(on===document.body.classList.contains('rm'))return;
+  document.body.classList.toggle('rm',on);
+  if(on){rmPrev=document.documentElement.dataset.theme;setTheme('dark');$('rm').textContent='خروج';
+    try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
+  else{setTheme(rmPrev||store.get('shamsTheme','light'));$('rm').textContent='قراءة بملء الشاشة';
+    try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}
+  markSentence();
+}
+$('rm').onclick=()=>rmOn(!document.body.classList.contains('rm'));
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)rmOn(false)});
+
 setTheme(store.get('shamsTheme','light'));
 $('theme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';setTheme(t);store.set('shamsTheme',t)};
 
