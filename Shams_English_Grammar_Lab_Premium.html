@@ -1667,13 +1667,13 @@ function mkSheet(items,start,front,no,total){
  const big=mkPer<=10,cells=[];
  for(let k=0;k<mkPer;k++)cells.push(mkCard(items[k],start+k+1,front,mkPer));
  /* back side: swap the two columns so each card lines up with its front when printed double-sided */
- return `<section class="sheet-page ${front?'front':'back'} ${[10,20,30,40].includes(mkPer)?'per'+mkPer:'per40 perx'+(mkPer>80?' dense':'')}"><header><div class="sp-brand"><span class="sp-sun"></span>Shams English</div><div class="sp-meta">Words &amp; chunks · Page ${no} of ${total}</div></header><div class="sp-grid"${mkGrid()}>${cells.join('')}</div><footer>Say each word and its chunk out loud, then make your own sentence.</footer></section>`;
+ return `<section class="sheet-page ${front?'front':'back'} ${[10,20,30,40].includes(mkPer)?'per'+mkPer:'per40 perx'+(mkPer>80?' dense':'')}"><header><div class="sp-brand"><span class="sp-sun"></span>Shams English</div><div class="sp-meta">Words &amp; chunks · Paper ${Math.ceil(no/2)} · ${no%2?'Front':'Back'} · Page ${no} of ${total}</div></header><div class="sp-grid"${mkGrid()}>${cells.join('')}</div><footer>Say each word and its chunk out loud, then make your own sentence.</footer></section>`;
 }
 let mkOff=new Set();try{mkOff=new Set(JSON.parse(localStorage.getItem('shamsSheetOff')||'[]'))}catch(e){}
 function mkSaveOff(){try{localStorage.setItem('shamsSheetOff',JSON.stringify([...mkOff]))}catch(e){}}
 function mkTick(k,on){on?mkOff.delete(k):mkOff.add(k);mkSaveOff();shRender()}
-function mkAll(on){const n=mkPages().length;mkOff=new Set(on?[]:[...Array(n).keys()]);mkSaveOff();shRender()}
-function mkChosen(){return mkPages().map((p,k)=>({p,k})).filter(o=>!mkOff.has(o.k))}
+function mkAll(on){const n=Math.ceil(mkPages().length/2);mkOff=new Set(on?[]:[...Array(n).keys()]);mkSaveOff();shRender()}
+function mkChosen(){return mkPages().map((p,k)=>({p,k})).filter(o=>!mkOff.has(o.k>>1))}
 function mkPages(){const L=mkItems(),P=[];for(let k=0;k<L.length;k+=mkPer)P.push({start:k,items:L.slice(k,k+mkPer)});return P}
 function shRender(){
  mkList();
@@ -1685,7 +1685,7 @@ function shRender(){
  if(mkIdx>=P.length)mkIdx=P.length-1;if(mkIdx<0)mkIdx=0;
  v.innerHTML=`<div class="sh-bar">
  <div class="sh-nav">${P.length>1?`<button class="icon-btn" onclick="mkIdx--;shRender()" ${mkIdx===0?'disabled':''} aria-label="Previous sheet">${ico('back')}</button><span>Sheet ${mkIdx+1} of ${P.length}</span><button class="icon-btn" onclick="mkIdx++;shRender()" ${mkIdx>=P.length-1?'disabled':''} aria-label="Next sheet"><svg class="ico" style="transform:scaleX(-1)" aria-hidden="true"><use href="#i-back"/></svg></button>`:''}</div></div>
- <div class="sh-pick" role="group" aria-label="Choose sheets">${P.map((q,k)=>`<label class="${mkOff.has(k)?'':'on'}"><input type="checkbox" ${mkOff.has(k)?'':'checked'} onchange="mkTick(${k},this.checked)">Page ${k+1}</label>`).join('')}<button type="button" class="ghost" onclick="mkAll(true)">All</button><button type="button" class="ghost" onclick="mkAll(false)">None</button></div>
+ <div class="sh-pick" role="group" aria-label="Choose papers">${Array.from({length:Math.ceil(P.length/2)},(_,k)=>`<label class="${mkOff.has(k)?'':'on'}"><input type="checkbox" ${mkOff.has(k)?'':'checked'} onchange="mkTick(${k},this.checked)">Paper ${k+1}<small>front p${2*k+1}${2*k+2<=P.length?' · back p'+(2*k+2):''}</small></label>`).join('')}<button type="button" class="ghost" onclick="mkAll(true)">All</button><button type="button" class="ghost" onclick="mkAll(false)">None</button></div>
  <div class="sh-paper"><div class="sh-scale">${mkSheet(P[mkIdx].items,P[mkIdx].start,mkSide==='front',mkIdx+1,P.length)}</div></div>`;
  mkFit();
 }
