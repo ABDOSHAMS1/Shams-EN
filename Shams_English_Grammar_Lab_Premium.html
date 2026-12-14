@@ -1493,7 +1493,7 @@ function showBoard(){
   <input type="file" id="qaCam" accept="image/*" capture="environment" hidden onchange="qaPhoto(this)">
   <div class="qa-status" id="qaStatus" role="status" aria-live="polite"></div><div id="qaShotWrap"></div><div class="qa-chips" id="qaChips"></div><div class="qa-result" id="qaResult"></div>
  </section>
- <section class="card maker${mkOpen?' open':''}" id="sheets"><button type="button" class="mk-toggle" aria-expanded="${mkOpen}" aria-controls="mkBody" onclick="mkToggleOpen()"><span class="mk-ic">${ico('print')}</span><span class="mk-tt"><b>Make a study sheet</b><small>${mkSel.length?mkSel.length+' words picked':'Printable flashcards: word and chunk on the front, examples on the back'}</small></span><span class="mk-arrow">${ico('chev')}</span></button>
+ <section class="card maker${mkOpen?' open':''}" id="sheets"><button type="button" class="mk-toggle" aria-expanded="${mkOpen}" aria-controls="mkBody" onclick="mkToggleOpen()"><span class="mk-ic">${ico('print')}</span><span class="mk-tt"><b>Make a study sheet</b><small>${mkSel.length?mkSel.length+' words picked':'Printable word pages: every page is words and chunks, front and back'}</small></span><span class="mk-arrow">${ico('chev')}</span></button>
  <div class="mk-body" id="mkBody"><div class="mk-inner"><p class="muted small" style="margin:14px 0 0">Tap words in the order you want them. The front shows each word with a chunk that uses it; the back shows examples, simplest first. Print double-sided and cut along the dashed lines to get flashcards.</p>
  <div class="mk-tools"><input type="search" placeholder="Find a word" value="${esc(mkQ)}" oninput="mkQ=this.value;mkList()"><button type="button" onclick="mkAuto()">${ico('plus')}Pick words to practise</button><button type="button" class="ghost" onclick="mkClear()">Clear</button></div>
  <div class="mk-pick" id="mkList"></div>
@@ -1663,10 +1663,11 @@ function mkGrid(){
  return ` style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr));--fw:${fw}px;--fa:${fw-1}px"`;
 }
 function mkSheet(items,start,front,no,total){
+ front=true;
  const big=mkPer<=10,cells=[];
  for(let k=0;k<mkPer;k++)cells.push(mkCard(items[k],start+k+1,front,mkPer));
  /* back side: swap the two columns so each card lines up with its front when printed double-sided */
- return `<section class="sheet-page ${front?'front':'back'} ${[10,20,30,40].includes(mkPer)?'per'+mkPer:'per40 perx'+(mkPer>80?' dense':'')}"><header><div class="sp-brand"><span class="sp-sun"></span>Shams English</div><div class="sp-meta">${front?'Words &amp; chunks':'Examples'} · Sheet ${no} of ${total} · ${front?'Front':'Back'}</div></header><div class="sp-grid"${mkGrid()}>${cells.join('')}</div><footer>${front?'Say each word and its chunk out loud. Flip the sheet for examples.':'Chunks and examples, simplest first. Cut along the dashed lines for flashcards.'}</footer></section>`;
+ return `<section class="sheet-page ${front?'front':'back'} ${[10,20,30,40].includes(mkPer)?'per'+mkPer:'per40 perx'+(mkPer>80?' dense':'')}"><header><div class="sp-brand"><span class="sp-sun"></span>Shams English</div><div class="sp-meta">Words &amp; chunks · Page ${no} of ${total}</div></header><div class="sp-grid"${mkGrid()}>${cells.join('')}</div><footer>Say each word and its chunk out loud, then make your own sentence.</footer></section>`;
 }
 let mkOff=new Set();try{mkOff=new Set(JSON.parse(localStorage.getItem('shamsSheetOff')||'[]'))}catch(e){}
 function mkSaveOff(){try{localStorage.setItem('shamsSheetOff',JSON.stringify([...mkOff]))}catch(e){}}
@@ -1676,15 +1677,15 @@ function mkChosen(){return mkPages().map((p,k)=>({p,k})).filter(o=>!mkOff.has(o.
 function mkPages(){const L=mkItems(),P=[];for(let k=0;k<L.length;k+=mkPer)P.push({start:k,items:L.slice(k,k+mkPer)});return P}
 function shRender(){
  mkList();
- const tt=document.querySelector('.mk-tt small');if(tt)tt.textContent=mkSel.length?mkSel.length+' words picked':'Printable flashcards: word and chunk on the front, examples on the back';
+ const tt=document.querySelector('.mk-tt small');if(tt)tt.textContent=mkSel.length?mkSel.length+' words picked':'Printable word pages: every page is words and chunks, front and back';
  const c=document.getElementById('mkCount');if(c)c.textContent=mkSel.length?`${mkSel.length} selected · ${Math.ceil(mkSel.length/mkPer)} sheet${Math.ceil(mkSel.length/mkPer)>1?'s':''}`:'Nothing selected yet';
  const v=document.getElementById('shView');if(!v)return;
  const P=mkPages();
  if(!P.length){v.innerHTML='<p class="muted small" style="margin:14px 2px 0">Tap words above in the order you want them on the sheet, or use “Pick words to practise”.</p>';return}
  if(mkIdx>=P.length)mkIdx=P.length-1;if(mkIdx<0)mkIdx=0;
- v.innerHTML=`<div class="sh-bar"><div class="sh-side" role="group" aria-label="Side"><button class="${mkSide==='front'?'on':''}" onclick="mkSide='front';shRender()">Front</button><button class="${mkSide==='back'?'on':''}" onclick="mkSide='back';shRender()">Back</button></div>
+ v.innerHTML=`<div class="sh-bar">
  <div class="sh-nav">${P.length>1?`<button class="icon-btn" onclick="mkIdx--;shRender()" ${mkIdx===0?'disabled':''} aria-label="Previous sheet">${ico('back')}</button><span>Sheet ${mkIdx+1} of ${P.length}</span><button class="icon-btn" onclick="mkIdx++;shRender()" ${mkIdx>=P.length-1?'disabled':''} aria-label="Next sheet"><svg class="ico" style="transform:scaleX(-1)" aria-hidden="true"><use href="#i-back"/></svg></button>`:''}</div></div>
- <div class="sh-pick" role="group" aria-label="Choose sheets">${P.map((q,k)=>`<label class="${mkOff.has(k)?'':'on'}"><input type="checkbox" ${mkOff.has(k)?'':'checked'} onchange="mkTick(${k},this.checked)">Sheet ${k+1}</label>`).join('')}<button type="button" class="ghost" onclick="mkAll(true)">All</button><button type="button" class="ghost" onclick="mkAll(false)">None</button></div>
+ <div class="sh-pick" role="group" aria-label="Choose sheets">${P.map((q,k)=>`<label class="${mkOff.has(k)?'':'on'}"><input type="checkbox" ${mkOff.has(k)?'':'checked'} onchange="mkTick(${k},this.checked)">Page ${k+1}</label>`).join('')}<button type="button" class="ghost" onclick="mkAll(true)">All</button><button type="button" class="ghost" onclick="mkAll(false)">None</button></div>
  <div class="sh-paper"><div class="sh-scale">${mkSheet(P[mkIdx].items,P[mkIdx].start,mkSide==='front',mkIdx+1,P.length)}</div></div>`;
  mkFit();
 }
@@ -1693,7 +1694,7 @@ addEventListener('resize',()=>{if(current===-5)mkFit()});
 function mkHTML(){
  const C=mkChosen();if(!C.length){voiceToast('Tick at least one sheet.','mkempty'+Date.now());return ''}
  const n=mkPages().length;
- return C.map(o=>mkSheet(o.p.items,o.p.start,true,o.k+1,n)+mkSheet(o.p.items,o.p.start,false,o.k+1,n)).join('')
+ return C.map(o=>mkSheet(o.p.items,o.p.start,true,o.k+1,n)).join('')
 }
 function mkPrint(){
  const s=mkHTML();if(!s)return;
