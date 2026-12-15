@@ -567,6 +567,7 @@ html[data-view="words"] #tabs{order:5;flex-basis:auto}
 .fc-a{font-size:calc(var(--fs) - 1px);line-height:1.3;color:#3A4260;text-align:right;overflow-wrap:anywhere}
 .mk-item.printed{opacity:.55}
 .sh-log{margin:12px 0;font-size:13.5px}.sh-log summary{cursor:pointer}.sh-log p{margin:6px 0}.sh-log input{margin-inline-end:8px}#mkOldPrev{margin-inline-start:8px;font-weight:700}
+.sh-pr{color:#0a7a3b;font-size:12px}.sh-all{display:block;margin-bottom:8px;cursor:pointer}
 .sh-ask,.sh-hist{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.sh-hist span{padding:4px 10px;border:1px solid var(--line);border-radius:99px}
 .sh-duplex{display:flex;gap:8px;margin:12px 0 4px;flex-wrap:wrap}.sh-duplex button{display:flex;flex-direction:column;align-items:center;padding:8px 18px;border:2px solid #d9d9ee;border-radius:12px;background:#fff;cursor:pointer;min-width:120px}.sh-duplex button.on{border-color:#2f2bd6;background:#eceaff}.sh-duplex b{font-size:15px}.sh-duplex small{font-size:11px;opacity:.7}
 .fc-k{border:1.5px solid #E4E2F7;background:linear-gradient(180deg,#F7F6FF,#FBFAFF)}.fc-k .fc-w{color:#4A4F86;font-weight:600}.fc-k .fc-a{color:#7A7FA8}.fc-k .fc-w::first-letter{text-transform:uppercase}.fc-t{display:block;text-align:right;margin:-2px 0 1px;font-size:7.5px;letter-spacing:.06em;text-transform:uppercase;color:#A3A6CC;font-weight:700}
@@ -1353,7 +1354,7 @@ function snapshot(){
  const g=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
  return {app:'shams-grammar-lab',version:2,updatedAt:Number(localStorage.getItem('shamsLocalUpdated')||Date.now()),
   grammar:{completed:g('shamsGrammarDone')||[],savedChunks:g('shamsSavedChunks')||[],confusionStudy:g('shamsConfusionStudy')||{}},
-  board:g('englishBoardData')||bdData,printed:g('shamsPrinted')||[],boardLast:localStorage.getItem('shamsBoardLast')||''};
+  board:g('englishBoardData')||bdData,printed:g('shamsPrinted')||[],bookPin:g('shamsBookPin'),boardLast:localStorage.getItem('shamsBoardLast')||''};
 }
 async function gh(c,method,body){
  const url=`https://api.github.com/repos/${c.owner}/${c.repo}/contents/${c.path.split('/').map(encodeURIComponent).join('/')}`+(method==='GET'?`?ref=${encodeURIComponent(c.branch)}`:'');
@@ -1377,6 +1378,7 @@ async function pullRepo(manual){
     localStorage.setItem('englishBoardData',JSON.stringify(remote.board||[]));
     localStorage.setItem('shamsBoardLast',remote.boardLast||'');
     if(remote.printed)localStorage.setItem('shamsPrinted',JSON.stringify(remote.printed));
+    try{const lp=JSON.parse(localStorage.getItem('shamsBookPin')||'null');if(remote.bookPin&&(!lp||remote.bookPin.t>lp.t))localStorage.setItem('shamsBookPin',JSON.stringify(remote.bookPin))}catch(e){}
     localStorage.setItem('shamsLocalUpdated',String(remote.updatedAt));
    }finally{applyingRemote=false}
    completed=remote.grammar.completed||[];bdData=remote.board||[];bdNormalize();packSync();
@@ -1644,10 +1646,12 @@ const mkKind=x=>mkLink(x)?'k':x.type==='word'?'w':'c';
 /* ===== Print log: what was already printed is never printed again, numbering continues ===== */
 const mkLoad=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const mkLog=()=>mkLoad('shamsPrinted',[]);
+let mkAllMode=false;
+function mkSeed(){try{if(localStorage.getItem('shamsPrintSeeded')||mkLog().length)return;if(typeof bdData==="undefined"||!bdData.length)return;localStorage.setItem('shamsPrinted',JSON.stringify([{t:Date.now(),seed:1,items:bdData.map((x,i)=>[x.id,(x.en||'').toLowerCase().trim(),i+1])}]));localStorage.setItem('shamsPrintSeeded','1')}catch(e){}}
 const mkNorm=t=>(t||'').toLowerCase().trim();
 function mkDone(){const m=new Map();mkLog().forEach((b,i)=>b.items.forEach(([id,en,n])=>{const v={n,batch:i+1};m.set(id,v);m.set('t:'+en,v)}));return m}
 const mkWas=(x,m)=>m.get(x.id)||m.get('t:'+mkNorm(x.en));
-const mkBase=()=>mkLog().reduce((a,b)=>b.items.reduce((c,i)=>Math.max(c,i[2]),a),0);
+const mkBase=()=>mkAllMode?0:mkLog().reduce((a,b)=>b.items.reduce((c,i)=>Math.max(c,i[2]),a),0);
 const mkDay=t=>{const d=new Date(t);return d.getDate()+'/'+(d.getMonth()+1)};
 function mkRecord(items){if(!items.length)return;const L=mkLog();L.push({t:Date.now(),items});localStorage.setItem('shamsPrinted',JSON.stringify(L));localStorage.removeItem('shamsPrintPending');mkIdx=0;mkOff=new Set();mkSaveOff();shRender()}
 function mkConfirmPrint(yes){const p=mkLoad('shamsPrintPending',null);if(yes&&p){const m=mkDone();mkRecord(p.filter(([id,en])=>!m.get(id)&&!m.get('t:'+en)))}else{localStorage.removeItem('shamsPrintPending');shRender()}}
@@ -1657,22 +1661,23 @@ function mkMarkOld(){const L=mkItems(),b=mkBase(),n=Math.round(Number(document.g
  if(!confirm(`هعلّم من رقم ${b+1} لحد ${b+n} إنهم اتطبعوا. آخر كلمة: ${L[n-1].en}`))return;
  mkRecord(L.slice(0,n).map((x,k)=>[x.id,mkNorm(x.en),b+k+1]))}
 function mkUndoPrint(){const L=mkLog();if(!L.length||!confirm('أشيل علامة "اتطبعت" من آخر طبعة؟'))return;L.pop();localStorage.setItem('shamsPrinted',JSON.stringify(L));mkIdx=0;shRender()}
-function mkAllNew(){const m=mkDone();bdData.forEach(x=>{if(!mkWas(x,m)&&!mkSel.includes(x.id))mkSel.push(x.id)});mkSave();shRender()}
+function mkAllPrint(on){mkAllMode=on;mkSel=[];if(on)mkSel=bdData.map(x=>x.id);mkSave();mkIdx=0;shRender()}
+function mkAllNew(){mkAllMode=false;const m=mkDone();bdData.forEach(x=>{if(!mkWas(x,m)&&!mkSel.includes(x.id))mkSel.push(x.id)});mkSave();shRender()}
 function mkLogHTML(){const L=mkLog(),p=mkLoad('shamsPrintPending',null),b=mkBase();
- return `<div class="sh-log" dir="rtl" lang="ar">${p?`<div class="sh-ask"><b>الورق طلع من الطابعة؟ (${p.length} كلمة)</b><button type="button" class="primary" onclick="mkConfirmPrint(true)">أيوه، علّمهم اتطبعوا</button><button type="button" class="ghost" onclick="mkConfirmPrint(false)">لأ</button></div>`:''}
+ return `<div class="sh-log" dir="rtl" lang="ar"><label class="sh-all"><input type="checkbox" ${mkAllMode?'checked':''} onchange="mkAllPrint(this.checked)"> اطبع كل الكلمات (المطبوع قبل كده هيتعلّم ✓ مطبوعة)</label>${p?`<div class="sh-ask"><b>الورق طلع من الطابعة؟ (${p.length} كلمة)</b><button type="button" class="primary" onclick="mkConfirmPrint(true)">أيوه، علّمهم اتطبعوا</button><button type="button" class="ghost" onclick="mkConfirmPrint(false)">لأ</button></div>`:''}
  ${L.length?`<div class="sh-hist">${L.map((q,i)=>`<span>✓ طبعة ${i+1} (من ${q.items[0][2]} لـ ${q.items[q.items.length-1][2]}، يوم ${mkDay(q.t)})</span>`).join('')}<button type="button" class="ghost" onclick="mkUndoPrint()">تراجع عن آخر طبعة</button></div>`:''}
  <details><summary>طبعت ورق قبل كده؟ علّمه هنا</summary><p>اختار نفس الكلمات اللي طبعتها، واكتب آخر رقم مطبوع على الورق، واتأكد إن الكلمة اللي هتظهر هي نفس اللي على ورقك.</p><input type="number" id="mkOldN" class="sh-num" min="${b+1}" placeholder="آخر رقم" oninput="mkOldPreview(this.value)"><button type="button" onclick="mkMarkOld()">علّمهم اتطبعوا</button><span id="mkOldPrev" dir="auto"></span></details></div>`}
-const mkItems=()=>{mkSel=mkSel.filter(id=>bdById(id));const done=mkDone(),L=mkSel.map(bdById).filter(x=>!mkWas(x,done));const lo=x=>{const i=LINK_ORDER.indexOf(mkLink(x));return i<0?99:i};
+const mkItems=()=>{mkSel=mkSel.filter(id=>bdById(id));const done=mkDone(),L=mkSel.map(bdById).filter(x=>mkAllMode||!mkWas(x,done));const lo=x=>{const i=LINK_ORDER.indexOf(mkLink(x));return i<0?99:i};
  return [...L.filter(x=>mkKind(x)==='w'),...L.filter(x=>mkKind(x)==='c'),...L.filter(x=>mkKind(x)==='k').sort((a,b)=>lo(a)-lo(b))]};
 let mkDuplex=true;try{mkDuplex=localStorage.getItem('shamsDuplex')!=='0'}catch(e){}
-function mkToggle(id){const x=bdById(id),was=x&&mkWas(x,mkDone());if(was){voiceToast(`اتطبعت قبل كده برقم ${was.n}`,'mkwas'+Date.now());return}const k=mkSel.indexOf(id);if(k>=0)mkSel.splice(k,1);else mkSel.push(id);mkSave();mkIdx=Math.min(mkIdx,Math.max(0,Math.ceil(mkSel.length/mkPer)-1));shRender()}
+function mkToggle(id){const x=bdById(id),was=x&&mkWas(x,mkDone());if(was&&!mkAllMode){voiceToast(`اتطبعت قبل كده برقم ${was.n}`,'mkwas'+Date.now());return}const k=mkSel.indexOf(id);if(k>=0)mkSel.splice(k,1);else mkSel.push(id);mkSave();mkIdx=Math.min(mkIdx,Math.max(0,Math.ceil(mkSel.length/mkPer)-1));shRender()}
 function mkAuto(){const m=mkDone(),have=mkItems().length,pick=bdData.filter(x=>x.reads<BD_GOAL&&!mkSel.includes(x.id)&&!mkWas(x,m)).slice(0,mkPer-have%mkPer);mkSel.push(...pick.map(x=>x.id));mkSave();shRender()}
 function mkClear(){mkSel=[];mkSave();mkIdx=0;shRender()}
 function mkList(){
  const el=document.getElementById('mkList');if(!el)return;
  const q=mkQ.toLowerCase().trim(),L=bdData.filter(x=>!q||`${x.en} ${x.msa||''} ${x.ar||''}`.toLowerCase().includes(q));
  const done=mkDone(),now=mkItems().map(y=>y.id),base=mkBase();
- el.innerHTML=L.length?L.map(x=>{const was=mkWas(x,done);if(was)return `<button type="button" class="mk-item printed" onclick="mkToggle('${x.id}')"><span class="mk-n">✓</span><span class="mk-t">${esc(x.en)}</span><span class="mk-k">printed #${was.n}</span></button>`;const i=now.indexOf(x.id),n=i<0?-1:base+i;return `<button type="button" class="mk-item${n>=0?' on':''}" aria-pressed="${n>=0}" onclick="mkToggle('${x.id}')"><span class="mk-n">${n>=0?n+1:'+'}</span><span class="mk-t">${esc(x.en)}</span><span class="mk-k">${x.type==='word'?'word':x.type}</span></button>`}).join(''):'<p class="muted small">No match.</p>';
+ el.innerHTML=L.length?L.map(x=>{const was=mkWas(x,done);if(was&&!mkAllMode)return `<button type="button" class="mk-item printed" onclick="mkToggle('${x.id}')"><span class="mk-n">✓</span><span class="mk-t">${esc(x.en)}</span><span class="mk-k">printed #${was.n}</span></button>`;const i=now.indexOf(x.id),n=i<0?-1:base+i;return `<button type="button" class="mk-item${n>=0?' on':''}" aria-pressed="${n>=0}" onclick="mkToggle('${x.id}')"><span class="mk-n">${n>=0?n+1:'+'}</span><span class="mk-t">${esc(x.en)}</span><span class="mk-k">${x.type==='word'?'word':x.type}</span></button>`}).join(''):'<p class="muted small">No match.</p>';
 }
 /* a chunk that uses the word: another saved phrase containing it, else its shortest example */
 function mkChunk(x){
@@ -1760,7 +1765,7 @@ function shRender(){
  v.innerHTML=`<div class="sh-bar">
  <div class="sh-nav">${P.length>1?`<button class="icon-btn" onclick="mkIdx--;shRender()" ${mkIdx===0?'disabled':''} aria-label="Previous sheet">${ico('back')}</button><span>Sheet ${mkIdx+1} of ${P.length}</span><button class="icon-btn" onclick="mkIdx++;shRender()" ${mkIdx>=P.length-1?'disabled':''} aria-label="Next sheet"><svg class="ico" style="transform:scaleX(-1)" aria-hidden="true"><use href="#i-back"/></svg></button>`:''}</div></div>
  <div class="sh-duplex" role="group" aria-label="Print sides"><button type="button" class="${mkDuplex?'on':''}" onclick="mkSetDuplex(true)"><b>وش وظهر</b><small>Both sides</small></button><button type="button" class="${mkDuplex?'':'on'}" onclick="mkSetDuplex(false)"><b>وش بس</b><small>One side</small></button></div>
- <div class="sh-pick" role="group" aria-label="Choose what to print">${Array.from({length:mkUnits()},(_,k)=>{const a=P[mkDuplex?2*k:k],b=mkDuplex?P[2*k+1]:null,nm=q=>q.kinds.map(k=>MK_NAME[k].toLowerCase()).join(' + ');return `<label class="${mkOff.has(k)?'':'on'}"><input type="checkbox" ${mkOff.has(k)?'':'checked'} onchange="mkTick(${k},this.checked)">${mkDuplex?'Paper':'Page'} ${k+1}<small>${mkDuplex?`front: ${nm(a)} · back: ${b?nm(b):'blank'}`:nm(a)}</small></label>`}).join('')}<button type="button" class="ghost" onclick="mkAll(true)">All</button><button type="button" class="ghost" onclick="mkAll(false)">None</button></div>
+ <div class="sh-pick" role="group" aria-label="Choose what to print">${Array.from({length:mkUnits()},(_,k)=>{const a=P[mkDuplex?2*k:k],b=mkDuplex?P[2*k+1]:null,nm=q=>q.kinds.map(k=>MK_NAME[k].toLowerCase()).join(' + ');const dn=mkDone(),pr=[a,b].filter(Boolean).every(q=>q.secs.every(s=>s.items.every(x=>mkWas(x,dn))));return `<label class="${mkOff.has(k)?'':'on'}"><input type="checkbox" ${mkOff.has(k)?'':'checked'} onchange="mkTick(${k},this.checked)">${mkDuplex?'Paper':'Page'} ${k+1}${pr?' <b class="sh-pr">✓ مطبوعة</b>':''}<small>${mkDuplex?`front: ${nm(a)} · back: ${b?nm(b):'blank'}`:nm(a)}</small></label>`}).join('')}<button type="button" class="ghost" onclick="mkAll(true)">All</button><button type="button" class="ghost" onclick="mkAll(false)">None</button></div>
  <div class="sh-paper"><div class="sh-scale">${mkSheet(P[mkIdx].secs,mkIdx+1,P.length,P[mkIdx].fill)}</div></div>`;
  mkFit();
 }
@@ -1781,7 +1786,7 @@ function mkDownload(){
  const s=mkHTML();if(!s)return;
  const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
  const doc='<!doctype html><html><head><meta charset="utf-8"><title>Shams study sheets</title><style>'+css+'\n#printArea{display:block!important;position:static!important}body>*:not(#printArea){display:none!important}body{background:#fff}</style></head><body><div id="printArea">'+s+'</div></body></html>';
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([doc],{type:'text/html'}));a.download='shams-study-sheets.html';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);mkPending();
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([doc],{type:'text/html'}));a.download='shams-study-sheets.html';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);mkPending();mkConfirmPrint(true);
 }
 function mkSaveSet(){try{localStorage.setItem('shamsSheetSet',JSON.stringify({sel:mkSel,per:mkPer,off:[...mkOff]}));voiceToast('Saved. Your picks and sheets are remembered.','mksv'+Date.now())}catch(e){}}
 function showBoardSheetsOnly(){const ci=document.getElementById('mkCustom');if(ci)ci.value=[10,20,30,40,50,60,70,80,100].includes(mkPer)?'':mkPer;document.querySelectorAll('.mk-foot .sh-side button').forEach(b=>b.classList.toggle('on',Number(b.dataset.n)===mkPer));shRender()}
@@ -1794,7 +1799,7 @@ function packSync(){
  if(n){bdNormalize();bdSave()}
  return n>0;
 }
-packSync();
+packSync();mkSeed();
 renderNav();home();repoBoot();
 addEventListener('storage',e=>{if(e.key==='englishBoardData')location.reload()});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});

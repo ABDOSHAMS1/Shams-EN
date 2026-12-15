@@ -154,6 +154,9 @@ aside li span{color:var(--soft);font-size:.85rem}
 .s.mark{box-shadow:-3px 0 0 var(--blue);padding-left:.4rem;margin-left:-.4rem}
 #rmx{display:none}
 #rmset,#rmp{display:none}
+#rmset,#pinGo{min-width:2.75rem;padding:.6rem;font-size:1.15rem}
+#pinGo[hidden]{display:none!important}
+.s.pin{background:color-mix(in srgb,var(--mark) 35%,transparent);border-radius:.2em}
 body.rm #rmset{display:inline-flex}
 body.rm #rmp:not([hidden]){display:grid}
 #rmp{position:fixed;top:4.2rem;right:.5rem;z-index:15;width:min(20rem,calc(100vw - 1rem));max-height:calc(100vh - 5rem);overflow:auto;gap:.5rem;background:var(--sheet);border:1px solid var(--line);border-radius:1rem;padding:1rem;box-shadow:var(--lift)}
@@ -174,10 +177,10 @@ body.rm[data-gap="tight"] .page{line-height:1.7}
 body.rm[data-gap="wide"] .page{line-height:2.5}
 body.rm[data-width="narrow"] .page p{max-width:52ch}
 body.rm[data-width="wide"] .page p{max-width:90ch}
-body.rm header,body.rm .shelf,body.rm .addbook,body.rm .note,body.rm aside,body.rm .bar>*:not(.grow):not(#rm):not(#rmset):not(#smaller):not(#bigger){display:none!important}
+body.rm header,body.rm .shelf,body.rm .addbook,body.rm .note,body.rm aside,body.rm .bar>*:not(.grow):not(#rm):not(#rmset):not(#pinGo):not(#smaller):not(#bigger){display:none!important}
 body.rm main{max-width:none;padding:0}
 body.rm .layout{display:block}
-body.rm .bar{position:fixed;top:.5rem;right:.5rem;z-index:5;background:var(--sheet);padding:.3rem;border-radius:99px;box-shadow:var(--lift);opacity:.35;transition:opacity .2s}body.rm .bar:hover,body.rm .bar:focus-within{opacity:1}body.rm .bar .grow{display:none}
+body.rm .bar{position:fixed;top:.5rem;right:.5rem;z-index:5;background:var(--sheet);padding:.3rem;border-radius:99px;box-shadow:var(--lift);opacity:.8;transition:opacity .2s}body.rm .bar:hover,body.rm .bar:focus-within{opacity:1}body.rm .bar .grow{display:none}
 body.rm .page{min-height:100vh;border-radius:0;box-shadow:none;padding:clamp(1.25rem,6vw,5rem) clamp(1rem,8vw,8rem) 6rem}
 body.rm .pager{position:fixed;bottom:0;left:0;right:0;background:var(--sheet);padding:.5rem;justify-content:center;border-top:1px solid var(--line);margin:0}
 </style>
@@ -236,7 +239,8 @@ body.rm .pager{position:fixed;bottom:0;left:0;right:0;background:var(--sheet);pa
     <div class="bar">
       <span class="grow" id="bookName"></span>
       <button class="btn" id="rm">قراءة بملء الشاشة</button>
-      <button class="btn ghost" id="rmset" type="button" aria-expanded="false" aria-controls="rmp">⚙ الشكل</button>
+      <button class="btn" id="rmset" type="button" aria-label="إعدادات الشكل" title="الشكل" aria-expanded="false" aria-controls="rmp">⚙</button>
+      <button class="btn" id="pinGo" type="button" aria-label="ارجع لمكاني" title="ارجع لمكاني">📍</button>
       <button class="btn ghost" id="boxes" aria-pressed="false">مربعات حوالين الكلمات</button>
       <button class="btn ghost" id="smaller" aria-label="صغّر الخط">A−</button>
       <button class="btn ghost" id="bigger" aria-label="كبّر الخط">A+</button>
@@ -554,7 +558,8 @@ async function openCard(span){
       if(saved)removeWord(word);else{addWord(word,info);toast('اتحفظت في كلماتي')}
       draw(info,false);
     }});
-    kids.push(el('div',{className:'row'},save));
+    const pinB=el('button',{className:'btn ghost',textContent:'📍 احفظ مكاني هنا',onclick:()=>{pinSave(sentenceEl);closeCard()}});
+    kids.push(el('div',{className:'row'},save,pinB));
     c.replaceChildren(...kids);c.hidden=false;place(span);
   };
   const saved=find(word);
@@ -590,7 +595,7 @@ function renderPage(){
     });
     return p;
   }));
-  markSentence();
+  markSentence();pinMark();
   $('num').value=pageNo+1;$('num').max=book.pages.length;$('total').textContent=book.pages.length;
   $('prev').disabled=pageNo===0;$('next').disabled=pageNo===book.pages.length-1;
   const own=!!book.name,builtin=current==='thinketh';
@@ -731,6 +736,42 @@ const setBoxes=on=>{$('page').classList.toggle('boxed',on);$('boxes').setAttribu
 $('boxes').onclick=()=>setBoxes(!$('page').classList.contains('boxed'));setBoxes(store.get('shamsBookBoxes',false));
 const setTheme=t=>document.documentElement.dataset.theme=t;
 /* Reading mode: fullscreen, dark, remembers the sentence you stopped at */
+/* Pin: remembers the sentence, synced through the repo file when it is connected */
+const PINK='shamsBookPin';
+function pinSave(sEl){
+  const all=[...$('page').querySelectorAll('.s')],n=Math.max(0,all.indexOf(sEl));
+  const pin={book:current,page:pageNo,n,t:Date.now()};store.set(PINK,pin);pinMark();toast('📍 اتحفظ مكانك');pinPush(pin);
+}
+function pinMark(){
+  document.querySelectorAll('.s.pin').forEach(x=>x.classList.remove('pin'));
+  const p=store.get(PINK,null);$('pinGo').hidden=!p;
+  if(!p||p.book!==current||p.page!==pageNo)return;
+  $('page').querySelectorAll('.s')[p.n]?.classList.add('pin');
+}
+async function pinGo(){
+  const p=store.get(PINK,null);if(!p)return;
+  if(p.book!==current)await openBook(p.book);
+  pageNo=Math.min(p.page,book.pages.length-1);store.set(sentKey(),{page:pageNo,n:p.n});renderPage();
+  const el2=$('page').querySelectorAll('.s')[p.n];el2&&el2.scrollIntoView({block:'center'});
+}
+$('pinGo').onclick=pinGo;
+const repoCfg2=()=>{try{const c=JSON.parse(localStorage.getItem('shamsRepoCfg'));return c&&c.owner&&c.repo&&c.token?c:null}catch{return null}};
+const ghc=(c,m,b)=>fetch(`https://api.github.com/repos/${c.owner}/${c.repo}/contents/${c.path.split('/').map(encodeURIComponent).join('/')}`+(m==='GET'?`?ref=${encodeURIComponent(c.branch||'main')}`:''),{method:m,headers:{Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});
+const u8=s=>btoa(unescape(encodeURIComponent(s))),d8=s=>decodeURIComponent(escape(atob(s.replace(/\s/g,''))));
+async function pinPush(pin){
+  const c=repoCfg2();if(!c)return;
+  try{for(let i=0;i<3;i++){
+    const g=await ghc(c,'GET');if(!g.ok)return;const j=await g.json(),data=JSON.parse(d8(j.content));
+    data.bookPin=pin;
+    const r=await ghc(c,'PUT',{message:'Update reading pin',content:u8(JSON.stringify(data,null,2)),sha:j.sha,branch:c.branch||'main'});
+    if(r.ok)return;if(r.status!==409&&r.status!==422)return;
+  }}catch{}
+}
+async function pinPull(){
+  const c=repoCfg2();if(!c)return;
+  try{const g=await ghc(c,'GET');if(!g.ok)return;const r=JSON.parse(d8((await g.json()).content)).bookPin,l=store.get(PINK,null);
+    if(r&&(!l||r.t>l.t)){store.set(PINK,r);pinMark()}}catch{}
+}
 let rmPrev=null;
 const rmLook=Object.assign({rm:'white',font:'book',gap:'normal',width:'normal'},store.get('shamsBookLook',{}));
 function rmApply(){
@@ -777,7 +818,7 @@ addEventListener('pageshow',e=>{if(e.persisted){readWords();refresh()}});
 document.querySelectorAll('[data-book]').forEach(b=>b.onclick=()=>openBook(b.dataset.book));
 readWords();
 const lastBook=store.get('shamsBookCurrent','secret');
-route();
+route();pinPull();
 db('readonly',s=>s.get('current')).then(b=>{if(b?.pages?.length)mySecret=b}).catch(()=>{}).finally(()=>openBook(lastBook));
 </script>
 </body>
